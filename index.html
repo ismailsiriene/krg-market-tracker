@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0F6B4E">
+  <meta name="description" content="Mobile-first expiry and damaged goods tracker with distributor return queues and WhatsApp export for KRG/Iraq supermarkets.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="KRG Returns">
+  <title>KRG Market Expiry &amp; Returns Tracker</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-brand">
+        <img src="./icons/icon-192.png" alt="KRG Returns Logo" class="header-logo" width="32" height="32">
+        <div>
+          <h1 class="header-title">KRG Market Tracker</h1>
+          <p class="header-subtitle">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="headerStatusText">Expiry &amp; Returns · Local Ready</span>
+          </p>
+        </div>
+      </div>
+      <button id="btnOpenSettings" class="icon-btn" type="button" aria-label="Settings and backup">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Main Scroll Area -->
+    <main class="app-main" id="appMain">
+      <!-- LOG VIEW -->
+      <section id="viewLog" class="view active" aria-label="Find and log product">
+        <div class="search-toolbar">
+          <div class="search-row">
+            <div class="search-input-wrap">
+              <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                id="searchInput"
+                class="search-input"
+                type="search"
+                inputmode="search"
+                autocomplete="off"
+                placeholder="Search brand or product..."
+                aria-label="Search products"
+              >
+              <button id="btnClearSearch" class="search-clear hidden" type="button" aria-label="Clear search">&times;</button>
+            </div>
+            <button id="btnSnapPhoto" class="snap-btn" type="button" aria-label="Snap proof photo">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+              <span>Photo</span>
+            </button>
+            <input id="photoFileInput" type="file" accept="image/*" capture="environment" class="sr-only" aria-hidden="true">
+          </div>
+
+          <!-- Active Snapped Photo Banner -->
+          <div id="pendingPhotoBanner" class="photo-banner hidden" role="status">
+            <img id="pendingPhotoThumb" src="" alt="Attached proof photo" class="photo-banner-thumb">
+            <div class="photo-banner-text">
+              <strong>Proof photo ready</strong>
+              <span>Pick a product below to attach it</span>
+            </div>
+            <button id="btnClearPendingPhoto" class="text-btn danger" type="button">Remove</button>
+          </div>
+        </div>
+
+        <!-- Drill-Down Distributor Filter Chips -->
+        <div id="distributorBar" class="chip-bar-wrap">
+          <div class="chip-bar-label">Filter by Distributor</div>
+          <div id="distributorChips" class="chip-bar" role="tablist" aria-label="Distributor filter"></div>
+        </div>
+
+        <!-- Breadcrumb Navigation -->
+        <nav id="breadcrumbBar" class="breadcrumb-bar hidden" aria-label="Catalog navigation">
+          <button id="btnDrillBack" class="back-btn" type="button" aria-label="Go back one level">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            <span>Back</span>
+          </button>
+          <div id="breadcrumbTrail" class="breadcrumb-trail"></div>
+        </nav>
+
+        <!-- Dynamic Drill-Down / Search Results Container -->
+        <div id="catalogList" class="content-list"></div>
+      </section>
+
+      <!-- RETURNS VIEW (MANAGER QUEUE) -->
+      <section id="viewReturns" class="view" aria-label="Manager return queue">
+        <div class="summary-strip" id="returnsSummary"></div>
+        <div id="returnsList" class="content-list"></div>
+      </section>
+
+      <!-- HISTORY VIEW -->
+      <section id="viewHistory" class="view" aria-label="Resolved returns history">
+        <div class="chip-bar-wrap compact">
+          <div class="chip-bar" id="historyFilterChips" role="tablist" aria-label="Filter history">
+            <button type="button" class="chip active" data-history-filter="all">All</button>
+            <button type="button" class="chip" data-history-filter="returned">Returned / Refunded</button>
+            <button type="button" class="chip" data-history-filter="replaced">Replaced</button>
+          </div>
+        </div>
+        <div id="historyList" class="content-list"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="bottom-nav" aria-label="Primary navigation">
+      <button id="tabLog" class="nav-btn active" type="button" data-tab="log" aria-current="page">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span>Log</span>
+      </button>
+      <button id="tabReturns" class="nav-btn" type="button" data-tab="returns">
+        <span class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 14 4 9 9 4"></polyline>
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+          </svg>
+          <span id="pendingBadge" class="nav-badge hidden">0</span>
+        </span>
+        <span>Returns</span>
+      </button>
+      <button id="tabHistory" class="nav-btn" type="button" data-tab="history">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 3v5h5"></path>
+          <path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"></path>
+          <path d="M12 7v5l4 2"></path>
+        </svg>
+        <span>History</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Backdrop for Bottom Sheets -->
+  <div id="sheetBackdrop" class="sheet-backdrop hidden" aria-hidden="true"></div>
+
+  <!-- 1. Learn-Once Distributor Mapping Sheet -->
+  <div id="distributorSheet" class="bottom-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="distSheetTitle">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-header">
+      <div>
+        <h2 id="distSheetTitle" class="sheet-title">Assign Distributor</h2>
+        <p id="distSheetSubtitle" class="sheet-subtitle"></p>
+      </div>
+      <button class="icon-btn" type="button" data-close-sheet="distributorSheet" aria-label="Close">&times;</button>
+    </div>
+    <form id="distributorForm" class="sheet-body">
+      <div id="existingDistSection" class="field-group hidden">
+        <label class="field-label">Pick saved distributor</label>
+        <div id="savedDistChips" class="chip-grid"></div>
+      </div>
+      <div class="field-group">
+        <label for="newDistributorInput" class="field-label">Or enter distributor company name</label>
+        <input
+          id="newDistributorInput"
+          class="text-input"
+          type="text"
+          autocomplete="organization"
+          placeholder="e.g., Kurdistan Beverages Co."
+        >
+        <p class="field-hint">Saved once and applied automatically to all products from this brand.</p>
+      </div>
+      <div class="sheet-actions">
+        <button id="btnSkipDistributor" class="btn btn-ghost" type="button">Skip for now</button>
+        <button type="submit" class="btn btn-primary">Save &amp; Continue</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 2. Dual Logging Sheet (Near Expiry / Damaged) -->
+  <div id="logSheet" class="bottom-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="logSheetTitle">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-header">
+      <div class="log-sheet-heading">
+        <h2 id="logSheetTitle" class="sheet-title">Log Item</h2>
+        <p id="logSheetMeta" class="sheet-subtitle"></p>
+        <button id="btnChangeLogDistributor" class="inline-dist-pill" type="button"></button>
+      </div>
+      <button class="icon-btn" type="button" data-close-sheet="logSheet" aria-label="Close">&times;</button>
+    </div>
+    <form id="logForm" class="sheet-body">
+      <div class="segmented" role="tablist" aria-label="Log type">
+        <button type="button" class="seg-btn active" id="segExpiry" data-log-type="expiry">Near Expiry</button>
+        <button type="button" class="seg-btn" id="segDamaged" data-log-type="damaged">Damaged / Broken</button>
+      </div>
+
+      <!-- Expiry Fields -->
+      <div id="expiryFields" class="log-type-panel">
+        <div class="field-group">
+          <label for="expiryDateInput" class="field-label">Expiry Date</label>
+          <input id="expiryDateInput" class="text-input" type="date">
+          <div class="quick-date-row">
+            <button type="button" class="mini-chip" data-add-days="3">+3d</button>
+            <button type="button" class="mini-chip" data-add-days="7">+7d</button>
+            <button type="button" class="mini-chip" data-add-days="14">+14d</button>
+            <button type="button" class="mini-chip" data-add-days="30">+30d</button>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-group flex-1">
+            <label for="expiryQtyInput" class="field-label">Quantity</label>
+            <div class="stepper">
+              <button type="button" class="step-btn" data-step-target="expiryQtyInput" data-step="-1" aria-label="Decrease quantity">&minus;</button>
+              <input id="expiryQtyInput" class="step-input" type="number" min="1" step="1" value="1" inputmode="numeric">
+              <button type="button" class="step-btn" data-step-target="expiryQtyInput" data-step="1" aria-label="Increase quantity">+</button>
+            </div>
+          </div>
+          <div class="field-group unit-select-wrap">
+            <label for="expiryUnitSelect" class="field-label">Unit</label>
+            <select id="expiryUnitSelect" class="text-input">
+              <option value="pcs">pcs</option>
+              <option value="packs">packs</option>
+              <option value="cartons">cartons</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Damaged Fields -->
+      <div id="damagedFields" class="log-type-panel hidden">
+        <div class="field-row">
+          <div class="field-group flex-1">
+            <label for="damagedQtyInput" class="field-label">Damaged units</label>
+            <div class="stepper">
+              <button type="button" class="step-btn" data-step-target="damagedQtyInput" data-step="-1" aria-label="Decrease damaged units">&minus;</button>
+              <input id="damagedQtyInput" class="step-input" type="number" min="1" step="1" value="1" inputmode="numeric">
+              <button type="button" class="step-btn" data-step-target="damagedQtyInput" data-step="1" aria-label="Increase damaged units">+</button>
+            </div>
+          </div>
+          <div class="field-group flex-1">
+            <label for="packSizeInput" class="field-label">Inside pack of</label>
+            <input id="packSizeInput" class="text-input" type="number" min="1" step="1" placeholder="e.g., 24" inputmode="numeric">
+          </div>
+        </div>
+        <p class="field-hint">Records broken or unsellable units inside a set, tray, or carton.</p>
+      </div>
+
+      <!-- Shared Note + Proof Photo -->
+      <div class="field-group">
+        <label for="logNoteInput" class="field-label">Note (optional)</label>
+        <input id="logNoteInput" class="text-input" type="text" placeholder="e.g., Leaking cans, crushed box, shelf B2">
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Proof photo (optional)</label>
+        <div class="photo-attach-row">
+          <button id="btnLogAttachPhoto" class="btn btn-outline" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+            <span id="btnLogAttachPhotoLabel">Attach Photo</span>
+          </button>
+          <div id="logPhotoPreviewWrap" class="log-photo-preview hidden">
+            <img id="logPhotoPreview" src="" alt="Proof preview">
+            <button id="btnRemoveLogPhoto" type="button" class="photo-remove-btn" aria-label="Remove proof photo">&times;</button>
+          </div>
+        </div>
+        <input id="logPhotoFileInput" type="file" accept="image/*" capture="environment" class="sr-only" aria-hidden="true">
+      </div>
+
+      <div class="sheet-actions single">
+        <button id="btnSubmitLog" type="submit" class="btn btn-primary btn-block">Add to Return Queue</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 3. Photo Lightbox Sheet -->
+  <div id="photoSheet" class="bottom-sheet hidden" role="dialog" aria-modal="true" aria-label="Proof photo preview">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-header">
+      <h2 id="photoSheetTitle" class="sheet-title">Proof Photo</h2>
+      <button class="icon-btn" type="button" data-close-sheet="photoSheet" aria-label="Close">&times;</button>
+    </div>
+    <div class="sheet-body center">
+      <img id="lightboxImage" src="" alt="Proof photo full view" class="lightbox-img">
+    </div>
+  </div>
+
+  <!-- 4. Settings & Backup Sheet -->
+  <div id="settingsSheet" class="bottom-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-header">
+      <div>
+        <h2 id="settingsTitle" class="sheet-title">Settings &amp; Backup</h2>
+        <p class="sheet-subtitle">Local storage usage, mappings &amp; data export</p>
+      </div>
+      <button class="icon-btn" type="button" data-close-sheet="settingsSheet" aria-label="Close">&times;</button>
+    </div>
+    <div class="sheet-body">
+      <div class="stats-card" id="storageStats"></div>
+
+      <div class="field-group">
+        <label class="field-label">Backup / Restore</label>
+        <div class="settings-btn-row">
+          <button id="btnExportJson" class="btn btn-outline flex-1" type="button">Export JSON</button>
+          <button id="btnImportJson" class="btn btn-outline flex-1" type="button">Import JSON</button>
+          <input id="importJsonInput" type="file" accept="application/json,.json" class="sr-only" aria-hidden="true">
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Saved Brand Mappings</label>
+        <div id="mappingsList" class="mappings-list"></div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Danger Zone</label>
+        <button id="btnResetAll" class="btn btn-danger-outline btn-block" type="button">Clear All Logs &amp; Mappings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "KRG Market Expiry & Returns Tracker",
+  "short_name": "KRG Returns",
+  "description": "Mobile-first expiry and damaged goods tracker with distributor return queues and WhatsApp export for KRG/Iraq supermarkets.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F6F3",
+  "theme_color": "#0F6B4E",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
