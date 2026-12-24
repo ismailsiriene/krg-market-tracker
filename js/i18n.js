@@ -436,7 +436,33 @@ const DICT = {
     'wa.na': 'N/A',
     'wa.totalEntries': 'Total Pending Entries: {n} ({units} units)',
     'wa.estValue': 'Estimated Total Value: {value}',
-    'wa.footer': 'Please confirm pickup / refund / replacement.'
+    'wa.footer': 'Please confirm pickup / refund / replacement.',
+
+    // Unified Camera + Gallery Capture Sheet
+    'camera.title': 'Capture Photo',
+    'camera.sub': 'Take a photo directly or choose from gallery',
+    'camera.starting': 'Starting camera...',
+    'camera.shutterAria': 'Take photo',
+    'camera.gallery': 'Gallery',
+    'camera.takePhoto': 'Take Photo',
+    'camera.chooseGallery': 'Choose from Gallery',
+    'camera.flip': 'Flip',
+    'camera.flipAria': 'Switch front or rear camera',
+    'camera.torch': 'Flash',
+    'camera.torchAria': 'Toggle camera flash',
+    'camera.retryLive': 'Try live camera again',
+    'camera.fallbackTitle': 'Camera preview unavailable',
+    'camera.fallbackSub': 'Use your phone camera app or pick an existing photo from your gallery.',
+    'camera.captureFailed': 'Could not capture frame from camera.',
+
+    // Startup Motion Animation & Settings Toggle
+    'splash.tagline': 'Smart Expiry & Returns',
+    'splash.skipHint': 'Tap anywhere to skip',
+    'settings.startupAnimTitle': 'Startup Motion Animation',
+    'settings.startupAnimHint': 'Play launch intro every time the app opens',
+    'settings.previewAnim': 'Preview',
+    'settings.startupAnimOn': 'Startup animation enabled',
+    'settings.startupAnimOff': 'Startup animation disabled'
   },
 
   ckb: {
@@ -784,7 +810,33 @@ const DICT = {
     'wa.na': 'دیارینەکراو',
     'wa.totalEntries': 'کۆی گشتی تۆمارەکان: {n} ({units} دانە)',
     'wa.estValue': 'کۆی بەهای مەزەندەکراو: {value}',
-    'wa.footer': 'تکایە وەرگرتنەوە / قەرەبوو / گۆڕینەوە پشتڕاست بکەنەوە.'
+    'wa.footer': 'تکایە وەرگرتنەوە / قەرەبوو / گۆڕینەوە پشتڕاست بکەنەوە.',
+
+    // Unified Camera + Gallery Capture Sheet
+    'camera.title': 'گرتنی وێنە',
+    'camera.sub': 'ڕاستەوخۆ وێنە بگرە یان لە گەلەری هەڵبژێرە',
+    'camera.starting': 'کامێرا دەست پێدەکات...',
+    'camera.shutterAria': 'گرتنی وێنە',
+    'camera.gallery': 'گەلەری',
+    'camera.takePhoto': 'وێنە بگرە',
+    'camera.chooseGallery': 'لە گەلەری هەڵبژێرە',
+    'camera.flip': 'گۆڕین',
+    'camera.flipAria': 'گۆڕینی کامێرای پێشەوە و دواوە',
+    'camera.torch': 'فلاش',
+    'camera.torchAria': 'داگیرساندن و کوژاندنەوەی فلاش',
+    'camera.retryLive': 'دووبارە هەوڵدان بۆ کامێرای ڕاستەوخۆ',
+    'camera.fallbackTitle': 'پێشبینینی کامێرا بەردەست نییە',
+    'camera.fallbackSub': 'دەتوانیت کامێرای مۆبایلەکەت بەکاربهێنیت یان وێنەیەک لە گەلەری هەڵبژێریت.',
+    'camera.captureFailed': 'وێنەگرتن لە کامێرا سەرکەوتوو نەبوو.',
+
+    // Startup Motion Animation & Settings Toggle
+    'splash.tagline': 'بەڕێوەبردنی بەسەرچوون و گەڕاوەکان',
+    'splash.skipHint': 'لە هەر شوێنێک کلیک بکە بۆ تێپەڕاندن',
+    'settings.startupAnimTitle': 'ئەنیمەیشنی دەستپێکی بەرنامە',
+    'settings.startupAnimHint': 'لە هەموو کردنەوەیەکی بەرنامەکەدا ئەنیمەیشنی دەستپێک پیشان بدە',
+    'settings.previewAnim': 'پێشبینین',
+    'settings.startupAnimOn': 'ئەنیمەیشنی دەستپێک چالاککرا',
+    'settings.startupAnimOff': 'ئەنیمەیشنی دەستپێک ناچالاککرا'
   },
 
   ar: {
@@ -1132,7 +1184,33 @@ const DICT = {
     'wa.na': 'غير محدد',
     'wa.totalEntries': 'إجمالي السجلات المعلقة: {n} ({units} وحدة)',
     'wa.estValue': 'إجمالي القيمة التقديرية: {value}',
-    'wa.footer': 'يرجى تأكيد الاستلام / الاسترداد / الاستبدال.'
+    'wa.footer': 'يرجى تأكيد الاستلام / الاسترداد / الاستبدال.',
+
+    // Unified Camera + Gallery Capture Sheet
+    'camera.title': 'التقاط صورة',
+    'camera.sub': 'التقط صورة مباشرة أو اختر من المعرض',
+    'camera.starting': 'جاري تشغيل الكاميرا...',
+    'camera.shutterAria': 'التقاط صورة',
+    'camera.gallery': 'المعرض',
+    'camera.takePhoto': 'التقط صورة',
+    'camera.chooseGallery': 'اختر من المعرض',
+    'camera.flip': 'تبديل',
+    'camera.flipAria': 'تبديل الكاميرا الأمامية والخلفية',
+    'camera.torch': 'فلاش',
+    'camera.torchAria': 'تشغيل وإيقاف الفلاش',
+    'camera.retryLive': 'إعادة تشغيل الكاميرا المباشرة',
+    'camera.fallbackTitle': 'معاينة الكاميرا غير متاحة',
+    'camera.fallbackSub': 'يمكنك استخدام كاميرا الهاتف أو اختيار صورة من المعرض.',
+    'camera.captureFailed': 'تعذر التقاط الصورة من الكاميرا.',
+
+    // Startup Motion Animation & Settings Toggle
+    'splash.tagline': 'إدارة الصلاحية والمرتجعات',
+    'splash.skipHint': 'اضغط في أي مكان للتخطي',
+    'settings.startupAnimTitle': 'حركة بداية التطبيق',
+    'settings.startupAnimHint': 'عرض مقدمة متحركة عند كل فتح للتطبيق',
+    'settings.previewAnim': 'معاينة',
+    'settings.startupAnimOn': 'تم تفعيل حركة البداية',
+    'settings.startupAnimOff': 'تم إيقاف حركة البداية'
   }
 };
 

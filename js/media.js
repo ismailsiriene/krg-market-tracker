@@ -1,7 +1,7 @@
 /**
  * Media capture, adaptive clarity-first image compression ("only as much as necessary"
  * to preserve crisp expiry-date text while staying safely under Firestore's 245 KB limit),
- * and a clean adapter hook for connecting a Vision AI API later.
+ * live video frame capture, and a clean adapter hook for connecting a Vision AI API later.
  */
 
 const MAX_DIMENSION = 1024;
@@ -15,9 +15,9 @@ function estimateDataUrlBytes(dataUrl) {
   return Math.round((base64Len * 3) / 4);
 }
 
-function encodeScaledJpeg(img, maxEdge, quality) {
-  let width = img.width;
-  let height = img.height;
+function encodeScaledJpeg(source, maxEdge, quality) {
+  let width = source.videoWidth || source.width;
+  let height = source.videoHeight || source.height;
   if (width > maxEdge || height > maxEdge) {
     if (width >= height) {
       height = Math.round((height * maxEdge) / width);
@@ -35,7 +35,7 @@ function encodeScaledJpeg(img, maxEdge, quality) {
   // Paint white backdrop so transparent PNGs convert cleanly to JPEG
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, width, height);
-  ctx.drawImage(img, 0, 0, width, height);
+  ctx.drawImage(source, 0, 0, width, height);
 
   const dataUrl = canvas.toDataURL('image/jpeg', quality);
   return {
@@ -47,6 +47,36 @@ function encodeScaledJpeg(img, maxEdge, quality) {
     compressed: true,
     capturedAt: new Date().toISOString()
   };
+}
+
+function compressDecodedSource(source) {
+  // First try keeping up to 1024px so small expiry dates stay sharp
+  const primaryQualities = [0.85, 0.78, 0.70];
+  let best = null;
+  for (const q of primaryQualities) {
+    best = encodeScaledJpeg(source, MAX_DIMENSION, q);
+    if (best.approxBytes <= TARGET_MAX_BYTES) {
+      return best;
+    }
+  }
+
+  // Only step down to 800px if the 1024px image is still over the Firestore cap
+  const fallbackQualities = [0.76, 0.68, 0.60];
+  for (const q of fallbackQualities) {
+    best = encodeScaledJpeg(source, FALLBACK_DIMENSION, q);
+    if (best.approxBytes <= TARGET_MAX_BYTES) {
+      return best;
+    }
+  }
+
+  return best;
+}
+
+export function compressVideoFrame(videoEl) {
+  if (!videoEl || !videoEl.videoWidth || !videoEl.videoHeight) {
+    throw new Error('Could not capture frame from camera.');
+  }
+  return compressDecodedSource(videoEl);
 }
 
 export function compressImageFile(file) {
@@ -84,28 +114,7 @@ export function compressImageFile(file) {
           return;
         }
 
-        // First try keeping up to 1024px so small expiry dates stay sharp
-        const primaryQualities = [0.85, 0.78, 0.70];
-        let best = null;
-        for (const q of primaryQualities) {
-          best = encodeScaledJpeg(img, MAX_DIMENSION, q);
-          if (best.approxBytes <= TARGET_MAX_BYTES) {
-            resolve(best);
-            return;
-          }
-        }
-
-        // Only step down to 800px if the 1024px image is still over the Firestore cap
-        const fallbackQualities = [0.76, 0.68, 0.60];
-        for (const q of fallbackQualities) {
-          best = encodeScaledJpeg(img, FALLBACK_DIMENSION, q);
-          if (best.approxBytes <= TARGET_MAX_BYTES) {
-            resolve(best);
-            return;
-          }
-        }
-
-        resolve(best);
+        resolve(compressDecodedSource(img));
       };
       img.src = rawDataUrl;
     };

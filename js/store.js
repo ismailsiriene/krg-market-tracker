@@ -35,7 +35,8 @@ function createEmptyHiddenItems() {
 function normalizeSettings(raw) {
   const currency = raw?.currency === 'USD' ? 'USD' : 'IQD';
   const language = raw?.language === 'ckb' || raw?.language === 'ar' ? raw.language : 'en';
-  return { currency, language };
+  const startupAnimation = raw?.startupAnimation !== false;
+  return { currency, language, startupAnimation };
 }
 
 function createDefaultState() {
@@ -188,6 +189,17 @@ export function getLanguage() {
 export function setLanguage(code) {
   const next = code === 'ckb' || code === 'ar' ? code : 'en';
   state.settings = { ...(state.settings || {}), language: next };
+  const res = persist();
+  if (res.ok) notify();
+  return res;
+}
+
+export function getStartupAnimationEnabled() {
+  return state.settings?.startupAnimation !== false;
+}
+
+export function setStartupAnimationEnabled(enabled) {
+  state.settings = { ...(state.settings || {}), startupAnimation: Boolean(enabled) };
   const res = persist();
   if (res.ok) notify();
   return res;

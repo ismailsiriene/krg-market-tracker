@@ -24,6 +24,8 @@ import {
   setCurrency,
   getLanguage,
   setLanguage,
+  getStartupAnimationEnabled,
+  setStartupAnimationEnabled,
   clearArchiveOnly,
   getEffectiveQty,
   roundMoney,
@@ -88,7 +90,7 @@ import {
   getDistributorsForPicker
 } from './catalog.js';
 
-import { compressImageFile, analyzeProductPhoto } from './media.js';
+import { compressImageFile, compressVideoFrame, analyzeProductPhoto } from './media.js';
 import { parseCsvText, getSampleCsvTemplate } from './csv.js';
 import { startBarcodeScanner, stopBarcodeScanner, lookupOpenFoodFacts } from './scanner.js';
 import { formatShortDate, formatWhatsAppReturnList, copyTextToClipboard } from './whatsapp.js';
@@ -132,7 +134,14 @@ const ui = {
   settingsBrandQuery: '',
 
   // Scanner context
-  scannerTarget: 'lookup' // 'lookup' | 'productChip'
+  scannerTarget: 'lookup', // 'lookup' | 'productChip'
+
+  // Stacked Unified Camera + Gallery Photo Capture
+  photoCaptureTarget: null, // 'pending' | 'product' | 'log'
+  cameraFacing: 'environment',
+  cameraStream: null,
+  cameraTorchOn: false,
+  cameraSessionId: 0
 };
 
 // ---------- Helpers ----------
@@ -405,6 +414,7 @@ function openSheet(sheetId) {
 }
 
 function closeAllSheets() {
+  closePhotoCaptureSheet();
   if (ui.openSheet === 'scannerSheet') {
     stopBarcodeScanner();
   }
@@ -412,6 +422,194 @@ function closeAllSheets() {
   document.querySelectorAll('.picker-dropdown').forEach((d) => d.classList.add('hidden'));
   document.getElementById('sheetBackdrop').classList.add('hidden');
   document.querySelectorAll('.bottom-sheet').forEach((s) => s.classList.add('hidden'));
+}
+
+// ---------- Startup Motion Animation Controller ----------
+let splashTimer = null;
+let splashRemoveTimer = null;
+
+function dismissStartupSplash(immediate = false) {
+  clearTimeout(splashTimer);
+  clearTimeout(splashRemoveTimer);
+  const splash = document.getElementById('startupSplash');
+  if (!splash) return;
+
+  if (immediate) {
+    splash.classList.add('hidden');
+    splash.classList.remove('is-exiting', 'is-playing');
+    return;
+  }
+
+  if (splash.classList.contains('hidden')) return;
+  splash.classList.add('is-exiting');
+  splashRemoveTimer = setTimeout(() => {
+    splash.classList.add('hidden');
+    splash.classList.remove('is-exiting', 'is-playing');
+  }, 400);
+}
+
+function playStartupSplash({ force = false } = {}) {
+  const splash = document.getElementById('startupSplash');
+  if (!splash) return;
+  if (!force && !getStartupAnimationEnabled()) {
+    document.documentElement.classList.add('no-splash');
+    dismissStartupSplash(true);
+    return;
+  }
+
+  clearTimeout(splashTimer);
+  clearTimeout(splashRemoveTimer);
+  document.documentElement.classList.remove('no-splash');
+  splash.classList.remove('hidden', 'is-exiting', 'is-playing');
+  // Force reflow so CSS keyframes replay smoothly every time Preview runs
+  void splash.offsetWidth;
+  splash.classList.add('is-playing');
+
+  splashTimer = setTimeout(() => dismissStartupSplash(false), 1650);
+}
+
+// ---------- Stacked Unified Camera + Gallery Capture Controller ----------
+function stopCameraStream() {
+  const video = document.getElementById('cameraVideo');
+  if (ui.cameraStream) {
+    for (const track of ui.cameraStream.getTracks()) {
+      try { track.stop(); } catch {}
+    }
+    ui.cameraStream = null;
+  }
+  if (video) {
+    video.srcObject = null;
+  }
+  ui.cameraTorchOn = false;
+  document.getElementById('btnCameraTorch')?.classList.remove('active');
+}
+
+function showCameraFallback() {
+  document.getElementById('cameraLoadingState')?.classList.add('hidden');
+  document.getElementById('cameraTopBar')?.classList.add('hidden');
+  document.getElementById('cameraLiveDock')?.classList.add('hidden');
+  document.getElementById('cameraFallbackState')?.classList.remove('hidden');
+  document.getElementById('cameraFallbackDock')?.classList.remove('hidden');
+}
+
+async function startLiveCamera(facing = ui.cameraFacing) {
+  const mySession = ++ui.cameraSessionId;
+  stopCameraStream();
+
+  const video = document.getElementById('cameraVideo');
+  const loadingEl = document.getElementById('cameraLoadingState');
+  const fallbackEl = document.getElementById('cameraFallbackState');
+  const topBar = document.getElementById('cameraTopBar');
+  const torchBtn = document.getElementById('btnCameraTorch');
+  const liveDock = document.getElementById('cameraLiveDock');
+  const fallbackDock = document.getElementById('cameraFallbackDock');
+  const shutterBtn = document.getElementById('btnCameraShutter');
+
+  loadingEl?.classList.remove('hidden');
+  fallbackEl?.classList.add('hidden');
+  topBar?.classList.add('hidden');
+  torchBtn?.classList.add('hidden');
+  fallbackDock?.classList.add('hidden');
+  liveDock?.classList.remove('hidden');
+  if (shutterBtn) shutterBtn.disabled = true;
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showCameraFallback();
+    return;
+  }
+
+  let stream = null;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: facing },
+        width: { ideal: 1280 },
+        height: { ideal: 960 }
+      },
+      audio: false
+    });
+  } catch (err) {
+    if (facing === 'environment' && err?.name === 'OverconstrainedError') {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      } catch {
+        if (mySession === ui.cameraSessionId) showCameraFallback();
+        return;
+      }
+    } else {
+      if (mySession === ui.cameraSessionId) showCameraFallback();
+      return;
+    }
+  }
+
+  // User closed the capture sheet while permission dialog was still open
+  if (mySession !== ui.cameraSessionId) {
+    for (const track of stream.getTracks()) {
+      try { track.stop(); } catch {}
+    }
+    return;
+  }
+
+  ui.cameraStream = stream;
+  ui.cameraFacing = facing;
+  if (video) {
+    video.srcObject = stream;
+    video.dataset.facing = facing;
+    try {
+      await video.play();
+    } catch {
+      if (mySession === ui.cameraSessionId) showCameraFallback();
+      return;
+    }
+  }
+
+  const videoTrack = stream.getVideoTracks?.()[0];
+  const caps = videoTrack?.getCapabilities ? videoTrack.getCapabilities() : null;
+  if (caps?.torch) {
+    torchBtn?.classList.remove('hidden');
+  }
+
+  loadingEl?.classList.add('hidden');
+  topBar?.classList.remove('hidden');
+  if (shutterBtn) shutterBtn.disabled = false;
+}
+
+function openPhotoCaptureSheet(target) {
+  ui.photoCaptureTarget = target;
+  ui.cameraFacing = 'environment';
+  document.getElementById('photoCaptureBackdrop')?.classList.remove('hidden');
+  document.getElementById('photoCaptureSheet')?.classList.remove('hidden');
+  startLiveCamera('environment');
+}
+
+function closePhotoCaptureSheet() {
+  ui.cameraSessionId += 1;
+  stopCameraStream();
+  document.getElementById('photoCaptureBackdrop')?.classList.add('hidden');
+  document.getElementById('photoCaptureSheet')?.classList.add('hidden');
+  ui.photoCaptureTarget = null;
+}
+
+async function applyCapturedPhoto(compressed) {
+  const target = ui.photoCaptureTarget;
+  const ref = saveImage(compressed.dataUrl);
+  const kb = Math.max(1, Math.round((compressed.approxBytes || 0) / 1024));
+  closePhotoCaptureSheet();
+
+  if (target === 'pending') {
+    ui.pendingPhotoRef = ref;
+    await analyzeProductPhoto(compressed);
+    renderPendingPhotoBanner();
+    showToast(t('editor.photoCompressed', { kb }));
+  } else if (target === 'product') {
+    ui.editorPhotoRef = ref;
+    renderEditorPhotoPreview();
+    showToast(t('editor.photoCompressed', { kb }));
+  } else if (target === 'log') {
+    ui.logPhotoRef = ref;
+    renderLogPhotoPreview();
+    showToast(t('editor.photoCompressed', { kb }));
+  }
 }
 
 // ---------- Grouped Searchable Frecency Picker Helper ----------
@@ -2408,6 +2606,8 @@ function openSettingsSheet() {
 
   document.getElementById('settingsLanguageSelect').value = getLanguage();
   document.getElementById('settingsCurrencySelect').value = getCurrency();
+  const animToggle = document.getElementById('toggleStartupAnim');
+  if (animToggle) animToggle.checked = getStartupAnimationEnabled();
   document.getElementById('settingsBrandSearch').value = ui.settingsBrandQuery;
   renderSettingsHiddenSection();
   renderSettingsBrandManager();
@@ -2623,21 +2823,9 @@ function wireEvents() {
     }
   });
 
-  // Product editor photo upload + URL preview (native <label for="prodPhotoInput">)
-  const prodPhotoInput = document.getElementById('prodPhotoInput');
-  prodPhotoInput.addEventListener('change', async () => {
-    const file = prodPhotoInput.files?.[0];
-    prodPhotoInput.value = '';
-    if (!file) return;
-    try {
-      const compressed = await compressImageFile(file);
-      ui.editorPhotoRef = saveImage(compressed.dataUrl);
-      renderEditorPhotoPreview();
-      const kb = Math.max(1, Math.round((compressed.approxBytes || 0) / 1024));
-      showToast(t('editor.photoCompressed', { kb }));
-    } catch (err) {
-      showToast(err.message || 'Could not process photo');
-    }
+  // Product editor photo button -> unified Camera + Gallery capture sheet + URL preview
+  document.getElementById('btnProdPhoto').addEventListener('click', () => {
+    openPhotoCaptureSheet('product');
   });
   document.getElementById('prodImageUrl').addEventListener('input', () => {
     if (!ui.editorPhotoRef) renderEditorPhotoPreview();
@@ -2702,22 +2890,9 @@ function wireEvents() {
     renderLogView();
   });
 
-  // Snap Photo (native <label for="photoFileInput">)
-  const photoInput = document.getElementById('photoFileInput');
-  photoInput.addEventListener('change', async () => {
-    const file = photoInput.files?.[0];
-    photoInput.value = '';
-    if (!file) return;
-    try {
-      const compressed = await compressImageFile(file);
-      ui.pendingPhotoRef = saveImage(compressed.dataUrl);
-      await analyzeProductPhoto(compressed);
-      renderPendingPhotoBanner();
-      const kb = Math.max(1, Math.round((compressed.approxBytes || 0) / 1024));
-      showToast(t('editor.photoCompressed', { kb }));
-    } catch (err) {
-      showToast(err.message || 'Could not process photo');
-    }
+  // Top-bar Snap Photo button -> unified Camera + Gallery capture sheet
+  document.getElementById('btnSnapPhoto').addEventListener('click', () => {
+    openPhotoCaptureSheet('pending');
   });
   document.getElementById('btnClearPendingPhoto').addEventListener('click', () => {
     ui.pendingPhotoRef = null;
@@ -2729,6 +2904,60 @@ function wireEvents() {
   document.querySelectorAll('[data-close-sheet]').forEach((btn) => {
     btn.addEventListener('click', closeAllSheets);
   });
+
+  // Unified Camera + Gallery capture sheet controls (stacked above underlying forms)
+  document.getElementById('btnClosePhotoCapture').addEventListener('click', closePhotoCaptureSheet);
+  document.getElementById('photoCaptureBackdrop').addEventListener('click', closePhotoCaptureSheet);
+  document.getElementById('btnRetryLiveCamera').addEventListener('click', () => startLiveCamera(ui.cameraFacing));
+  document.getElementById('btnCameraFlip').addEventListener('click', () => {
+    const nextFacing = ui.cameraFacing === 'environment' ? 'user' : 'environment';
+    startLiveCamera(nextFacing);
+  });
+  document.getElementById('btnCameraTorch').addEventListener('click', async () => {
+    const track = ui.cameraStream?.getVideoTracks?.()[0];
+    if (!track?.applyConstraints) return;
+    const next = !ui.cameraTorchOn;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: next }] });
+      ui.cameraTorchOn = next;
+      document.getElementById('btnCameraTorch').classList.toggle('active', next);
+    } catch {
+      showToast('Flash not supported on this camera');
+    }
+  });
+  document.getElementById('btnCameraShutter').addEventListener('click', async () => {
+    const video = document.getElementById('cameraVideo');
+    const flash = document.getElementById('cameraFlashFx');
+    if (flash) {
+      flash.classList.add('active');
+      setTimeout(() => flash.classList.remove('active'), 110);
+    }
+    try {
+      const compressed = compressVideoFrame(video);
+      await applyCapturedPhoto(compressed);
+    } catch (err) {
+      showToast(err?.message || t('camera.captureFailed'));
+    }
+  });
+  const handleSharedPhotoInput = async (inputEl) => {
+    const file = inputEl.files?.[0];
+    inputEl.value = '';
+    if (!file) return;
+    try {
+      const compressed = await compressImageFile(file);
+      await applyCapturedPhoto(compressed);
+    } catch (err) {
+      showToast(err?.message || 'Could not process photo');
+    }
+  };
+  document.getElementById('sharedGalleryInput').addEventListener('change', (e) => handleSharedPhotoInput(e.currentTarget));
+  document.getElementById('sharedCameraFileInput').addEventListener('click', () => {
+    if (ui.cameraStream) {
+      stopCameraStream();
+      showCameraFallback();
+    }
+  });
+  document.getElementById('sharedCameraFileInput').addEventListener('change', (e) => handleSharedPhotoInput(e.currentTarget));
 
   // Distributor form
   document.getElementById('distributorForm').addEventListener('submit', (e) => {
@@ -2774,19 +3003,9 @@ function wireEvents() {
     });
   });
 
-  // Log sheet photo attachment
-  const logPhotoInput = document.getElementById('logPhotoFileInput');
-  logPhotoInput.addEventListener('change', async () => {
-    const file = logPhotoInput.files?.[0];
-    logPhotoInput.value = '';
-    if (!file) return;
-    try {
-      const compressed = await compressImageFile(file);
-      ui.logPhotoRef = saveImage(compressed.dataUrl);
-      renderLogPhotoPreview();
-    } catch (err) {
-      showToast(err.message || 'Could not process photo');
-    }
+  // Log sheet photo button -> unified Camera + Gallery capture sheet
+  document.getElementById('btnLogAttachPhoto').addEventListener('click', () => {
+    openPhotoCaptureSheet('log');
   });
   document.getElementById('btnRemoveLogPhoto').addEventListener('click', () => {
     ui.logPhotoRef = null;
@@ -3013,6 +3232,32 @@ function wireEvents() {
     }
   });
 
+  // Startup Motion Animation controls (Settings toggle, Preview, tap-to-skip)
+  document.getElementById('toggleStartupAnim')?.addEventListener('change', (e) => {
+    const enabled = Boolean(e.target.checked);
+    setStartupAnimationEnabled(enabled);
+    if (!enabled) {
+      document.documentElement.classList.add('no-splash');
+    } else {
+      document.documentElement.classList.remove('no-splash');
+    }
+    showToast(enabled ? t('settings.startupAnimOn') : t('settings.startupAnimOff'));
+  });
+  document.getElementById('btnPreviewSplash')?.addEventListener('click', () => {
+    playStartupSplash({ force: true });
+  });
+  document.getElementById('startupSplash')?.addEventListener('click', () => {
+    dismissStartupSplash(false);
+  });
+
+  // Stop live camera tracks cleanly if user switches apps or tabs
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && ui.cameraStream) {
+      stopCameraStream();
+      showCameraFallback();
+    }
+  });
+
   // Re-render on store changes
   subscribe(() => {
     updatePendingBadge();
@@ -3021,9 +3266,19 @@ function wireEvents() {
     if (ui.activeTab === 'history') renderHistoryView();
   });
 
-  // Escape key closes sheets on desktop
+  // Escape key closes topmost overlay first (splash -> camera capture -> underlying sheet)
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && ui.openSheet) closeAllSheets();
+    if (e.key !== 'Escape') return;
+    const splash = document.getElementById('startupSplash');
+    if (splash && !splash.classList.contains('hidden')) {
+      dismissStartupSplash(false);
+      return;
+    }
+    if (ui.photoCaptureTarget) {
+      closePhotoCaptureSheet();
+      return;
+    }
+    if (ui.openSheet) closeAllSheets();
   });
 }
 
@@ -3034,6 +3289,7 @@ async function init() {
   // Wire UI handlers & saved language first so tabs/buttons respond immediately
   setActiveLanguage(getLanguage());
   applyLanguageToDom(getLanguage());
+  playStartupSplash();
   wireEvents();
   window.addEventListener('online', updateCloudUi);
   window.addEventListener('offline', updateCloudUi);
