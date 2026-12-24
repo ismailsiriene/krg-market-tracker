@@ -1,13 +1,13 @@
 {
-  "name": "KRG Market Expiry & Returns Tracker",
-  "short_name": "KRG Returns",
-  "description": "Mobile-first expiry and damaged goods tracker with distributor return queues and WhatsApp export for KRG/Iraq supermarkets.",
+  "name": "Market Dijla Project",
+  "short_name": "Market Dijla",
+  "description": "Mobile-first expiry and damaged goods tracker with distributor return queues, trilingual RTL support, and WhatsApp export.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#F5F6F3",
-  "theme_color": "#0F6B4E",
+  "orientation": "any",
+  "background_color": "#F6F7F4",
+  "theme_color": "#0D6B4E",
   "icons": [
     {
       "src": "./icons/icon-192.png",

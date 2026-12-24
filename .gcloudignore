@@ -1,0 +1,11 @@
+.git/
+.env*
+.firebaserc
+firestore.rules
+firebase-blueprint.json
+node_modules/.cache/
+.cache/
+coverage/
+*.map
+*.d.ts
+*.tsbuildinfo

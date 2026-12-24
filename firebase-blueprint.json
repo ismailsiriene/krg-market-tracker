@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "BrandMapping": {
+      "title": "Brand Distributor Mapping",
+      "description": "Shared learn-once mapping from a catalog brandId to its local distributor company name.",
+      "type": "object",
+      "properties": {
+        "brandId": {
+          "type": "string",
+          "description": "Stable brand identifier from catalog.json.",
+          "maxLength": 80,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "distributor": {
+          "type": "string",
+          "description": "Distributor company name handling returns for this brand.",
+          "maxLength": 120
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the staff member who last updated this mapping.",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO 8601 timestamp of the last mapping update.",
+          "maxLength": 40
+        }
+      },
+      "required": ["brandId", "distributor", "updatedByUid", "updatedAt"]
+    },
+    "ReturnLog": {
+      "title": "Return Log Entry",
+      "description": "Near-expiry or damaged/broken supermarket product entry queued for distributor return.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "type": { "type": "string", "enum": ["expiry", "damaged"], "maxLength": 20 },
+        "status": { "type": "string", "enum": ["pending", "returned", "replaced"], "maxLength": 20 },
+        "productId": { "type": "string", "maxLength": 80 },
+        "brandId": { "type": "string", "maxLength": 80 },
+        "brandName": { "type": "string", "maxLength": 120 },
+        "productName": { "type": "string", "maxLength": 160 },
+        "variantLabel": { "type": "string", "maxLength": 160 },
+        "categoryName": { "type": "string", "maxLength": 80 },
+        "subCategoryName": { "type": "string", "maxLength": 80 },
+        "distributor": { "type": "string", "maxLength": 120 },
+        "expiryDate": { "type": "string", "maxLength": 20 },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string", "enum": ["pcs", "packs", "cartons"], "maxLength": 20 },
+        "damagedCount": { "type": "number" },
+        "packSize": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "totalPrice": { "type": "number" },
+        "currency": { "type": "string", "enum": ["IQD", "USD"], "maxLength": 10 },
+        "note": { "type": "string", "maxLength": 500 },
+        "photoDataUrl": { "type": "string", "maxLength": 250000 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "ownerName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "resolvedAt": { "type": "string", "maxLength": 40 },
+        "resolvedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "id",
+        "type",
+        "status",
+        "productId",
+        "brandId",
+        "brandName",
+        "productName",
+        "variantLabel",
+        "categoryName",
+        "subCategoryName",
+        "distributor",
+        "quantity",
+        "unit",
+        "damagedCount",
+        "note",
+        "ownerId",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/brandMappings/{brandId}": {
+      "schema": "BrandMapping",
+      "description": "Shared brand-to-distributor mappings learned across all store phones."
+    },
+    "/returnLogs/{logId}": {
+      "schema": "ReturnLog",
+      "description": "Shared store return queue and resolution history for near-expiry and damaged items."
+    }
+  }
+}

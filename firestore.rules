@@ -1,0 +1,171 @@
+rules_version = '2';
+
+// Assumed Data Model:
+//   Collection brandMappings (ID: brandId matching ^[a-z0-9-]+$)
+//     fields: brandId (string, required, immutable, <= 80), distributor (string, required, <= 120),
+//             updatedByUid (string, required, <= 128), updatedAt (string, required, <= 40)
+//   Collection returnLogs (ID: logId)
+//     fields: id (string, required, immutable, <= 64), type ('expiry'|'damaged', required, immutable),
+//             status ('pending'|'returned'|'replaced', required), productId/brandId (string, required, immutable, <= 80),
+//             brandName (string, required, immutable, <= 120), productName/variantLabel (string, required, immutable, <= 160),
+//             categoryName/subCategoryName (string, required, immutable, <= 80), distributor (string, required, <= 120),
+//             expiryDate (string|null, optional, <= 20), quantity (number >= 0 <= 100000, required),
+//             unit ('pcs'|'packs'|'cartons', required), damagedCount (number >= 0 <= 100000, required),
+//             packSize (number|null, optional), note (string, required, <= 500),
+//             photoDataUrl (string|null, optional, <= 250000), ownerId (string, required, immutable, <= 128),
+//             ownerName (string, optional, <= 120), createdAt (string, required, immutable, <= 40),
+//             resolvedAt (string|null, optional, <= 40), resolvedByUid (string|null, optional, <= 128)
+//
+// Access Matrix (Shared Store Team Model — Google Sign-In required):
+//   brandMappings -> get/list: authenticated; create: authenticated (updatedByUid == auth.uid, brandId == docId);
+//                    update: authenticated (updatedByUid == auth.uid, brandId immutable); delete: admin only.
+//   returnLogs    -> get/list: authenticated; create: authenticated (ownerId == auth.uid, status == 'pending');
+//                    update: authenticated (may only change status, resolvedAt, resolvedByUid, distributor)
+//                            OR owner/admin (may also update note, expiryDate, quantity, unit, damagedCount, packSize, photoDataUrl);
+//                    delete: owner (resource.data.ownerId == auth.uid) or admin.
+//   All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'ismail.siriene@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalPositiveNumber(data, field, maxVal) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is number && data[field] >= 0 && data[field] <= maxVal);
+    }
+
+    function isValidBrandMapping(data, brandId) {
+      return hasRequiredFields(['brandId', 'distributor', 'updatedByUid', 'updatedAt'])
+        && hasOnlyAllowedFields(['brandId', 'distributor', 'updatedByUid', 'updatedAt'])
+        && data.brandId is string
+        && data.brandId == brandId
+        && data.brandId.size() >= 1
+        && data.brandId.size() <= 80
+        && data.brandId.matches("^[a-z0-9-]+$")
+        && data.distributor is string
+        && data.distributor.size() >= 1
+        && data.distributor.size() <= 120
+        && data.updatedByUid is string
+        && data.updatedByUid == request.auth.uid
+        && data.updatedByUid.size() <= 128
+        && data.updatedAt is string
+        && data.updatedAt.size() >= 10
+        && data.updatedAt.size() <= 40;
+    }
+
+    function isValidReturnLog(data, logId) {
+      return hasRequiredFields([
+          'id', 'type', 'status', 'productId', 'brandId', 'brandName',
+          'productName', 'variantLabel', 'categoryName', 'subCategoryName',
+          'distributor', 'quantity', 'unit', 'damagedCount', 'note',
+          'ownerId', 'createdAt'
+        ])
+        && hasOnlyAllowedFields([
+          'id', 'type', 'status', 'productId', 'brandId', 'brandName',
+          'productName', 'variantLabel', 'categoryName', 'subCategoryName',
+          'distributor', 'expiryDate', 'quantity', 'unit', 'damagedCount',
+          'packSize', 'unitPrice', 'totalPrice', 'currency', 'note',
+          'photoDataUrl', 'ownerId', 'ownerName', 'createdAt',
+          'resolvedAt', 'resolvedByUid'
+        ])
+        && data.id is string
+        && data.id == logId
+        && data.id.size() >= 1
+        && data.id.size() <= 64
+        && (data.type == 'expiry' || data.type == 'damaged')
+        && (data.status == 'pending' || data.status == 'returned' || data.status == 'replaced')
+        && data.productId is string && data.productId.size() >= 1 && data.productId.size() <= 80
+        && data.brandId is string && data.brandId.size() >= 1 && data.brandId.size() <= 80
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 120
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 160
+        && data.variantLabel is string && data.variantLabel.size() <= 160
+        && data.categoryName is string && data.categoryName.size() <= 80
+        && data.subCategoryName is string && data.subCategoryName.size() <= 80
+        && data.distributor is string && data.distributor.size() >= 1 && data.distributor.size() <= 120
+        && isOptionalString(data, 'expiryDate', 20)
+        && data.quantity is number && data.quantity >= 0 && data.quantity <= 100000
+        && (data.unit == 'pcs' || data.unit == 'packs' || data.unit == 'cartons')
+        && data.damagedCount is number && data.damagedCount >= 0 && data.damagedCount <= 100000
+        && isOptionalPositiveNumber(data, 'packSize', 10000)
+        && isOptionalPositiveNumber(data, 'unitPrice', 1000000000)
+        && isOptionalPositiveNumber(data, 'totalPrice', 10000000000)
+        && (!('currency' in data) || data.currency == null || data.currency == 'IQD' || data.currency == 'USD')
+        && data.note is string && data.note.size() <= 500
+        && isOptionalString(data, 'photoDataUrl', 250000)
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && isOptionalString(data, 'ownerName', 120)
+        && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40
+        && isOptionalString(data, 'resolvedAt', 40)
+        && isOptionalString(data, 'resolvedByUid', 128);
+    }
+
+    match /brandMappings/{brandId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidBrandMapping(request.resource.data, brandId);
+      allow update: if isAuthenticated()
+        && isValidBrandMapping(request.resource.data, brandId)
+        && areImmutableFieldsUnchanged(['brandId']);
+      allow delete: if isAdmin();
+    }
+
+    match /returnLogs/{logId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isAuthenticated()
+        && isValidReturnLog(request.resource.data, logId)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && (!('resolvedAt' in request.resource.data) || request.resource.data.resolvedAt == null)
+        && (!('resolvedByUid' in request.resource.data) || request.resource.data.resolvedByUid == null);
+      allow update: if isAuthenticated()
+        && isValidReturnLog(request.resource.data, logId)
+        && areImmutableFieldsUnchanged([
+          'id', 'type', 'productId', 'brandId', 'brandName', 'productName',
+          'variantLabel', 'categoryName', 'subCategoryName', 'ownerId', 'ownerName', 'createdAt'
+        ])
+        && (
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'resolvedAt', 'resolvedByUid', 'distributor'])
+            && (
+              request.resource.data.get('resolvedByUid', null) == null
+              || request.resource.data.get('resolvedByUid', null) == request.auth.uid
+            )
+          )
+          || resource.data.ownerId == request.auth.uid
+          || isAdmin()
+        );
+      allow delete: if isAuthenticated()
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

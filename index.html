@@ -1,38 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0F6B4E">
-  <meta name="description" content="Mobile-first expiry and damaged goods tracker with distributor return queues and WhatsApp export for KRG/Iraq supermarkets.">
+  <meta name="theme-color" content="#0D6B4E">
+  <meta name="description" content="Market Dijla Project — mobile-first expiry and damaged goods tracker with distributor return queues, trilingual RTL support, and WhatsApp export.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="KRG Returns">
-  <title>KRG Market Expiry &amp; Returns Tracker</title>
+  <meta name="apple-mobile-web-app-title" content="Market Dijla">
+  <title>Market Dijla Project</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top Header -->
+    <!-- Clean Top Header (no subtitle / status line) -->
     <header class="app-header">
       <div class="header-brand">
-        <img src="./icons/icon-192.png" alt="KRG Returns Logo" class="header-logo" width="32" height="32">
-        <div>
-          <h1 class="header-title">KRG Market Tracker</h1>
-          <p class="header-subtitle">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span id="headerStatusText">Expiry &amp; Returns · Local Ready</span>
-          </p>
-        </div>
+        <img src="./icons/icon-192.png" alt="Market Dijla Project" class="header-logo" width="36" height="36">
+        <h1 class="header-title" data-i18n="app.name">Market Dijla Project</h1>
       </div>
-      <button id="btnOpenSettings" class="icon-btn" type="button" aria-label="Settings and backup">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <button id="btnOpenSettings" class="icon-btn header-settings-btn" type="button" aria-label="Settings and backup" data-i18n-aria="header.settingsAria">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="3"></circle>
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
         </svg>
@@ -41,7 +35,7 @@
 
     <!-- Main Scroll Area -->
     <main class="app-main" id="appMain">
-      <!-- LOG VIEW -->
+      <!-- LOG / BROWSE VIEW -->
       <section id="viewLog" class="view active" aria-label="Find and log product">
         <div class="search-toolbar">
           <div class="search-row">
@@ -56,98 +50,148 @@
                 type="search"
                 inputmode="search"
                 autocomplete="off"
-                placeholder="Search brand or product..."
-                aria-label="Search products"
+                placeholder="Search brand / company"
+                data-i18n-placeholder="search.placeholder"
+                aria-label="Search brand, company, or barcode"
+                data-i18n-aria="search.aria"
               >
-              <button id="btnClearSearch" class="search-clear hidden" type="button" aria-label="Clear search">&times;</button>
+              <button id="btnClearSearch" class="search-clear hidden" type="button" aria-label="Clear search" data-i18n-aria="search.clearAria">&times;</button>
             </div>
-            <button id="btnSnapPhoto" class="snap-btn" type="button" aria-label="Snap proof photo">
+            <button id="btnScanBarcode" class="scan-btn" type="button" aria-label="Scan barcode" data-i18n-aria="search.scanAria">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+                <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+                <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+                <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                <line x1="7" y1="8" x2="7" y2="16"></line>
+                <line x1="11" y1="8" x2="11" y2="16"></line>
+                <line x1="14" y1="8" x2="14" y2="16"></line>
+                <line x1="17" y1="8" x2="17" y2="16"></line>
+              </svg>
+            </button>
+            <label id="btnSnapPhoto" for="photoFileInput" class="snap-btn" role="button" tabindex="0" aria-label="Snap proof photo" data-i18n-aria="search.photoAria">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
                 <circle cx="12" cy="13" r="4"></circle>
               </svg>
-              <span>Photo</span>
-            </button>
-            <input id="photoFileInput" type="file" accept="image/*" capture="environment" class="sr-only" aria-hidden="true">
+              <span data-i18n="search.photoLabel">Photo</span>
+            </label>
+            <input id="photoFileInput" type="file" accept="image/*" capture="environment" class="file-input-hidden">
           </div>
 
           <!-- Active Snapped Photo Banner -->
           <div id="pendingPhotoBanner" class="photo-banner hidden" role="status">
             <img id="pendingPhotoThumb" src="" alt="Attached proof photo" class="photo-banner-thumb">
             <div class="photo-banner-text">
-              <strong>Proof photo ready</strong>
-              <span>Pick a product below to attach it</span>
+              <strong data-i18n="photo.bannerTitle">Proof photo ready</strong>
+              <span data-i18n="photo.bannerSub">Pick a product below to attach it</span>
             </div>
-            <button id="btnClearPendingPhoto" class="text-btn danger" type="button">Remove</button>
+            <button id="btnClearPendingPhoto" class="text-btn danger" type="button" data-i18n="photo.remove">Remove</button>
           </div>
         </div>
 
         <!-- Drill-Down Distributor Filter Chips -->
         <div id="distributorBar" class="chip-bar-wrap">
-          <div class="chip-bar-label">Filter by Distributor</div>
+          <div class="chip-bar-label" data-i18n="filter.byDistributor">Filter by Agent / Distributor</div>
           <div id="distributorChips" class="chip-bar" role="tablist" aria-label="Distributor filter"></div>
+        </div>
+
+        <!-- Catalog Sort & Add Product Toolbar -->
+        <div class="view-toolbar" id="catalogToolbar">
+          <select id="catalogSortSelect" class="sort-select" aria-label="Sort catalog">
+            <option value="frecency" data-i18n="sort.frecency">Most &amp; Recently Used</option>
+            <option value="recent" data-i18n="sort.recent">Recently Used</option>
+            <option value="az" data-i18n="sort.az">Sort: A–Z</option>
+            <option value="za" data-i18n="sort.za">Sort: Z–A</option>
+          </select>
+          <button id="btnOpenAddProduct" class="btn-compact-primary" type="button" data-i18n="btn.addProduct">+ Add Product</button>
         </div>
 
         <!-- Breadcrumb Navigation -->
         <nav id="breadcrumbBar" class="breadcrumb-bar hidden" aria-label="Catalog navigation">
-          <button id="btnDrillBack" class="back-btn" type="button" aria-label="Go back one level">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button id="btnDrillBack" class="back-btn" type="button" aria-label="Go back one level" data-i18n-aria="btn.back">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="15 18 9 12 15 6"></polyline>
             </svg>
-            <span>Back</span>
+            <span data-i18n="btn.back">Back</span>
           </button>
           <div id="breadcrumbTrail" class="breadcrumb-trail"></div>
         </nav>
 
-        <!-- Dynamic Drill-Down / Search Results Container -->
+        <!-- Dynamic Drill-Down / Search Companies & Brands / Home Summary Container -->
         <div id="catalogList" class="content-list"></div>
       </section>
 
       <!-- RETURNS VIEW (MANAGER QUEUE) -->
       <section id="viewReturns" class="view" aria-label="Manager return queue">
         <div class="summary-strip" id="returnsSummary"></div>
+        <div class="view-toolbar" id="returnsToolbar">
+          <span class="toolbar-label" data-i18n="sort.queueLabel">Sort Queue</span>
+          <select id="returnsSortSelect" class="sort-select" aria-label="Sort returns queue">
+            <option value="expiry" data-i18n="sort.expiry">Soonest Expiry</option>
+            <option value="value" data-i18n="sort.value">Highest Value</option>
+            <option value="qty" data-i18n="sort.qty">Highest Quantity</option>
+            <option value="newest" data-i18n="sort.newest">Newest Logged</option>
+            <option value="distributor" data-i18n="sort.distributor">Distributor Name</option>
+          </select>
+        </div>
         <div id="returnsList" class="content-list"></div>
       </section>
 
-      <!-- HISTORY VIEW -->
-      <section id="viewHistory" class="view" aria-label="Resolved returns history">
+      <!-- ARCHIVE VIEW (formerly History) -->
+      <section id="viewHistory" class="view" aria-label="Archived returns">
+        <div class="summary-strip" id="historySummary"></div>
         <div class="chip-bar-wrap compact">
-          <div class="chip-bar" id="historyFilterChips" role="tablist" aria-label="Filter history">
-            <button type="button" class="chip active" data-history-filter="all">All</button>
-            <button type="button" class="chip" data-history-filter="returned">Returned / Refunded</button>
-            <button type="button" class="chip" data-history-filter="replaced">Replaced</button>
+          <div class="chip-bar" id="historyFilterChips" role="tablist" aria-label="Filter archive">
+            <button type="button" class="chip active" data-history-filter="all" data-i18n="archive.all">All</button>
+            <button type="button" class="chip" data-history-filter="returned" data-i18n="archive.returned">Returned / Refunded</button>
+            <button type="button" class="chip" data-history-filter="replaced" data-i18n="archive.replaced">Replaced</button>
           </div>
+        </div>
+        <div class="view-toolbar compact-top" id="historyToolbar">
+          <span class="toolbar-label" data-i18n="sort.archiveLabel">Sort Archive</span>
+          <select id="historySortSelect" class="sort-select" aria-label="Sort archive">
+            <option value="newest" data-i18n="sort.newestResolved">Newest Archived</option>
+            <option value="oldest" data-i18n="sort.oldestResolved">Oldest Archived</option>
+            <option value="distributor" data-i18n="sort.distributor">Distributor Name</option>
+          </select>
         </div>
         <div id="historyList" class="content-list"></div>
       </section>
     </main>
 
     <!-- Bottom Tab Navigation -->
-    <nav class="bottom-nav" aria-label="Primary navigation">
+    <nav class="bottom-nav" id="bottomNav" aria-label="Primary navigation" data-i18n-aria="nav.aria">
       <button id="tabLog" class="nav-btn active" type="button" data-tab="log" aria-current="page">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="12" y1="5" x2="12" y2="19"></line>
-          <line x1="5" y1="12" x2="19" y2="12"></line>
-        </svg>
-        <span>Log</span>
+        <span class="nav-icon-pill">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+        </span>
+        <span class="nav-label" data-i18n="nav.log">Log</span>
       </button>
       <button id="tabReturns" class="nav-btn" type="button" data-tab="returns">
-        <span class="nav-icon-wrap">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <span class="nav-icon-pill nav-icon-wrap">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="9 14 4 9 9 4"></polyline>
             <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
           </svg>
           <span id="pendingBadge" class="nav-badge hidden">0</span>
         </span>
-        <span>Returns</span>
+        <span class="nav-label" data-i18n="nav.returns">Returns</span>
       </button>
       <button id="tabHistory" class="nav-btn" type="button" data-tab="history">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 3v5h5"></path>
-          <path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"></path>
-          <path d="M12 7v5l4 2"></path>
-        </svg>
-        <span>History</span>
+        <span class="nav-icon-pill">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="21 8 21 21 3 21 3 8"></polyline>
+            <rect x="1" y="3" width="22" height="5" rx="1"></rect>
+            <line x1="10" y1="12" x2="14" y2="12"></line>
+          </svg>
+        </span>
+        <span class="nav-label" data-i18n="nav.archive">Archive</span>
       </button>
     </nav>
   </div>
@@ -160,30 +204,44 @@
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="sheet-header">
       <div>
-        <h2 id="distSheetTitle" class="sheet-title">Assign Distributor</h2>
+        <h2 id="distSheetTitle" class="sheet-title" data-i18n="dist.defaultTitle">Verify Local Agent</h2>
         <p id="distSheetSubtitle" class="sheet-subtitle"></p>
       </div>
-      <button class="icon-btn" type="button" data-close-sheet="distributorSheet" aria-label="Close">&times;</button>
+      <button class="icon-btn" type="button" data-close-sheet="distributorSheet" aria-label="Close" data-i18n-aria="btn.close">&times;</button>
     </div>
     <form id="distributorForm" class="sheet-body">
+      <div id="suggestedDistWrap" class="suggested-agent-box hidden">
+        <div class="suggested-agent-meta">
+          <span class="field-label" data-i18n="dist.suggestedLabel">Suggested KRG Agent</span>
+          <strong id="suggestedDistName"></strong>
+        </div>
+        <button id="btnConfirmSuggestedDist" type="button" class="btn btn-primary btn-sm" data-i18n="btn.confirm">Confirm</button>
+      </div>
+
       <div id="existingDistSection" class="field-group hidden">
-        <label class="field-label">Pick saved distributor</label>
+        <label class="field-label" data-i18n="dist.topLabel">Your top distributors</label>
         <div id="savedDistChips" class="chip-grid"></div>
       </div>
+
       <div class="field-group">
-        <label for="newDistributorInput" class="field-label">Or enter distributor company name</label>
-        <input
-          id="newDistributorInput"
-          class="text-input"
-          type="text"
-          autocomplete="organization"
-          placeholder="e.g., Kurdistan Beverages Co."
-        >
-        <p class="field-hint">Saved once and applied automatically to all products from this brand.</p>
+        <label for="newDistributorInput" class="field-label" data-i18n="dist.inputLabel">Search or enter local distributor name</label>
+        <div class="picker-wrap">
+          <input
+            id="newDistributorInput"
+            class="text-input"
+            type="text"
+            autocomplete="off"
+            placeholder="e.g., Al-Hayat Company, QMITC..."
+            data-i18n-placeholder="dist.inputPlaceholder"
+          >
+          <div id="distSearchPickerList" class="picker-dropdown hidden" role="listbox"></div>
+        </div>
+        <p class="field-hint" data-i18n="dist.hint">Confirmed once per brand and used automatically for Returns Queue routing.</p>
       </div>
+
       <div class="sheet-actions">
-        <button id="btnSkipDistributor" class="btn btn-ghost" type="button">Skip for now</button>
-        <button type="submit" class="btn btn-primary">Save &amp; Continue</button>
+        <button id="btnSkipDistributor" class="btn btn-ghost" type="button" data-i18n="btn.skipForNow">Skip for now</button>
+        <button type="submit" class="btn btn-primary" data-i18n="btn.saveContinue">Save &amp; Continue</button>
       </div>
     </form>
   </div>
@@ -192,23 +250,34 @@
   <div id="logSheet" class="bottom-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="logSheetTitle">
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="sheet-header">
-      <div class="log-sheet-heading">
-        <h2 id="logSheetTitle" class="sheet-title">Log Item</h2>
+      <div id="logSheetThumb" class="log-sheet-thumb"></div>
+      <div class="log-sheet-heading flex-1">
+        <h2 id="logSheetTitle" class="sheet-title" data-i18n="log.titleDefault">Log Item</h2>
         <p id="logSheetMeta" class="sheet-subtitle"></p>
-        <button id="btnChangeLogDistributor" class="inline-dist-pill" type="button"></button>
+        <div class="log-dist-row">
+          <button id="btnChangeLogDistributor" class="inline-dist-pill" type="button"></button>
+        </div>
       </div>
-      <button class="icon-btn" type="button" data-close-sheet="logSheet" aria-label="Close">&times;</button>
+      <div class="sheet-header-actions">
+        <button id="btnEditFromLog" class="icon-btn" type="button" aria-label="Edit product details" data-i18n-aria="log.editProductAria" title="Edit product">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+          </svg>
+        </button>
+        <button class="icon-btn" type="button" data-close-sheet="logSheet" aria-label="Close" data-i18n-aria="btn.close">&times;</button>
+      </div>
     </div>
     <form id="logForm" class="sheet-body">
       <div class="segmented" role="tablist" aria-label="Log type">
-        <button type="button" class="seg-btn active" id="segExpiry" data-log-type="expiry">Near Expiry</button>
-        <button type="button" class="seg-btn" id="segDamaged" data-log-type="damaged">Damaged / Broken</button>
+        <button type="button" class="seg-btn active" id="segExpiry" data-log-type="expiry" data-i18n="log.typeExpiry">Near Expiry</button>
+        <button type="button" class="seg-btn" id="segDamaged" data-log-type="damaged" data-i18n="log.typeDamaged">Damaged / Broken</button>
       </div>
 
       <!-- Expiry Fields -->
       <div id="expiryFields" class="log-type-panel">
         <div class="field-group">
-          <label for="expiryDateInput" class="field-label">Expiry Date</label>
+          <label for="expiryDateInput" class="field-label" data-i18n="log.expiryDate">Expiry Date</label>
           <input id="expiryDateInput" class="text-input" type="date">
           <div class="quick-date-row">
             <button type="button" class="mini-chip" data-add-days="3">+3d</button>
@@ -219,19 +288,19 @@
         </div>
         <div class="field-row">
           <div class="field-group flex-1">
-            <label for="expiryQtyInput" class="field-label">Quantity</label>
+            <label for="expiryQtyInput" class="field-label" data-i18n="editor.quantity">Quantity</label>
             <div class="stepper">
-              <button type="button" class="step-btn" data-step-target="expiryQtyInput" data-step="-1" aria-label="Decrease quantity">&minus;</button>
+              <button type="button" class="step-btn" data-step-target="expiryQtyInput" data-step="-1" aria-label="Decrease quantity" data-i18n-aria="btn.decreaseQty">&minus;</button>
               <input id="expiryQtyInput" class="step-input" type="number" min="1" step="1" value="1" inputmode="numeric">
-              <button type="button" class="step-btn" data-step-target="expiryQtyInput" data-step="1" aria-label="Increase quantity">+</button>
+              <button type="button" class="step-btn" data-step-target="expiryQtyInput" data-step="1" aria-label="Increase quantity" data-i18n-aria="btn.increaseQty">+</button>
             </div>
           </div>
           <div class="field-group unit-select-wrap">
-            <label for="expiryUnitSelect" class="field-label">Unit</label>
+            <label for="expiryUnitSelect" class="field-label" data-i18n="editor.unit">Unit</label>
             <select id="expiryUnitSelect" class="text-input">
-              <option value="pcs">pcs</option>
-              <option value="packs">packs</option>
-              <option value="cartons">cartons</option>
+              <option value="pcs" data-i18n="editor.unitPcs">pcs</option>
+              <option value="packs" data-i18n="editor.unitPacks">packs</option>
+              <option value="cartons" data-i18n="editor.unitCartons">cartons</option>
             </select>
           </div>
         </div>
@@ -241,93 +310,431 @@
       <div id="damagedFields" class="log-type-panel hidden">
         <div class="field-row">
           <div class="field-group flex-1">
-            <label for="damagedQtyInput" class="field-label">Damaged units</label>
+            <label for="damagedQtyInput" class="field-label" data-i18n="log.damagedUnits">Damaged units</label>
             <div class="stepper">
-              <button type="button" class="step-btn" data-step-target="damagedQtyInput" data-step="-1" aria-label="Decrease damaged units">&minus;</button>
+              <button type="button" class="step-btn" data-step-target="damagedQtyInput" data-step="-1" aria-label="Decrease damaged units" data-i18n-aria="btn.decreaseDamaged">&minus;</button>
               <input id="damagedQtyInput" class="step-input" type="number" min="1" step="1" value="1" inputmode="numeric">
-              <button type="button" class="step-btn" data-step-target="damagedQtyInput" data-step="1" aria-label="Increase damaged units">+</button>
+              <button type="button" class="step-btn" data-step-target="damagedQtyInput" data-step="1" aria-label="Increase damaged units" data-i18n-aria="btn.increaseDamaged">+</button>
             </div>
           </div>
           <div class="field-group flex-1">
-            <label for="packSizeInput" class="field-label">Inside pack of</label>
-            <input id="packSizeInput" class="text-input" type="number" min="1" step="1" placeholder="e.g., 24" inputmode="numeric">
+            <label for="packSizeInput" class="field-label" data-i18n="log.insidePackOf">Inside pack of</label>
+            <input id="packSizeInput" class="text-input" type="number" min="1" step="1" placeholder="e.g., 24" data-i18n-placeholder="log.insidePackPlaceholder" inputmode="numeric">
           </div>
         </div>
-        <p class="field-hint">Records broken or unsellable units inside a set, tray, or carton.</p>
+        <p class="field-hint" data-i18n="log.damagedHint">Records broken or unsellable units inside a set, tray, or carton.</p>
+      </div>
+
+      <!-- Unit Price & Live Total Calculator -->
+      <div class="field-group">
+        <label id="logUnitPriceLabel" for="logUnitPriceInput" class="field-label">Unit Price (per pc &middot; optional)</label>
+        <div class="money-input-wrap">
+          <input id="logUnitPriceInput" class="text-input money-input" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g., 1500" data-i18n-placeholder="editor.unitPricePlaceholder">
+          <span id="logCurrencyBadge" class="currency-suffix">IQD</span>
+        </div>
+        <div id="logPriceCalcSummary" class="calc-total-bar muted" role="status">
+          <span class="calc-total-formula">1 pc</span>
+          <span class="calc-total-value" data-i18n="editor.priceOptional">Price optional</span>
+        </div>
       </div>
 
       <!-- Shared Note + Proof Photo -->
       <div class="field-group">
-        <label for="logNoteInput" class="field-label">Note (optional)</label>
-        <input id="logNoteInput" class="text-input" type="text" placeholder="e.g., Leaking cans, crushed box, shelf B2">
+        <label for="logNoteInput" class="field-label" data-i18n="log.noteLabel">Note (optional)</label>
+        <input id="logNoteInput" class="text-input" type="text" placeholder="e.g., Leaking cans, crushed box, shelf B2" data-i18n-placeholder="log.notePlaceholder">
       </div>
 
       <div class="field-group">
-        <label class="field-label">Proof photo (optional)</label>
+        <label class="field-label" data-i18n="log.proofPhotoLabel">Proof photo (optional)</label>
         <div class="photo-attach-row">
-          <button id="btnLogAttachPhoto" class="btn btn-outline" type="button">
+          <label id="btnLogAttachPhoto" for="logPhotoFileInput" class="btn btn-outline" role="button" tabindex="0">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
               <circle cx="12" cy="13" r="4"></circle>
             </svg>
-            <span id="btnLogAttachPhotoLabel">Attach Photo</span>
-          </button>
+            <span id="btnLogAttachPhotoLabel" data-i18n="log.attachPhoto">Attach Photo</span>
+          </label>
           <div id="logPhotoPreviewWrap" class="log-photo-preview hidden">
             <img id="logPhotoPreview" src="" alt="Proof preview">
-            <button id="btnRemoveLogPhoto" type="button" class="photo-remove-btn" aria-label="Remove proof photo">&times;</button>
+            <button id="btnRemoveLogPhoto" type="button" class="photo-remove-btn" aria-label="Remove proof photo" data-i18n-aria="editor.removePhotoAria">&times;</button>
           </div>
         </div>
-        <input id="logPhotoFileInput" type="file" accept="image/*" capture="environment" class="sr-only" aria-hidden="true">
+        <input id="logPhotoFileInput" type="file" accept="image/*" capture="environment" class="file-input-hidden">
       </div>
 
       <div class="sheet-actions single">
-        <button id="btnSubmitLog" type="submit" class="btn btn-primary btn-block">Add to Return Queue</button>
+        <button id="btnSubmitLog" type="submit" class="btn btn-primary btn-block" data-i18n="log.submitBtn">Add to Return Queue</button>
       </div>
     </form>
   </div>
 
-  <!-- 3. Photo Lightbox Sheet -->
+  <!-- 3. Unified Product Editor Sheet (Visual-First Add & Edit with Live Qty × Unit × Price Calculator) -->
+  <div id="productEditorSheet" class="bottom-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="productEditorTitle">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-header">
+      <div>
+        <h2 id="productEditorTitle" class="sheet-title" data-i18n="editor.addTitle">Add New Product</h2>
+        <p id="productEditorSubtitle" class="sheet-subtitle" data-i18n="editor.addSub">Snap photo, pick category &rarr; company &rarr; brand</p>
+      </div>
+      <button class="icon-btn" type="button" data-close-sheet="productEditorSheet" aria-label="Close" data-i18n-aria="btn.close">&times;</button>
+    </div>
+    <form id="productEditorForm" class="sheet-body">
+      <!-- Main Field 1: Product Photo Box + Quick Scan Barcode -->
+      <div class="photo-hero-row">
+        <div class="photo-hero-wrap">
+          <label id="btnProdPhoto" for="prodPhotoInput" class="photo-hero-box" role="button" tabindex="0" aria-label="Tap to snap or upload product photo" data-i18n-aria="editor.tapSnap">
+            <div id="prodPhotoEmpty" class="photo-hero-empty">
+              <span class="photo-hero-icon-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+              </span>
+              <strong data-i18n="editor.productPhoto">Product Photo</strong>
+              <span data-i18n="editor.tapSnap">Tap to snap or upload</span>
+            </div>
+            <img id="prodPhotoPreview" src="" alt="Product preview" class="photo-hero-img hidden">
+            <span id="prodPhotoChangePill" class="photo-hero-change-pill hidden" data-i18n="editor.change">Change</span>
+          </label>
+          <button id="btnRemoveProdPhoto" type="button" class="photo-hero-remove hidden" aria-label="Remove product photo" data-i18n-aria="editor.removePhotoAria">&times;</button>
+        </div>
+        <button id="btnScanBarcodeMain" class="photo-scan-tile" type="button" aria-label="Scan barcode" data-i18n-aria="editor.scanBarcode">
+          <span class="photo-scan-icon-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+              <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+              <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+              <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+              <line x1="7" y1="8" x2="7" y2="16"></line>
+              <line x1="11" y1="8" x2="11" y2="16"></line>
+              <line x1="14" y1="8" x2="14" y2="16"></line>
+              <line x1="17" y1="8" x2="17" y2="16"></line>
+            </svg>
+          </span>
+          <span class="photo-scan-tile-title" data-i18n="editor.scanBarcode">Scan Barcode</span>
+          <span id="mainBarcodeCountBadge" class="photo-scan-tile-sub" data-i18n="editor.optional">Optional</span>
+        </button>
+        <input id="prodPhotoInput" type="file" accept="image/*" class="file-input-hidden">
+      </div>
+
+      <!-- Main Field 2: Category -->
+      <div class="field-group">
+        <label for="prodCategory" class="field-label" data-i18n="editor.category">Category *</label>
+        <select id="prodCategory" class="text-input" required></select>
+      </div>
+
+      <!-- Main Field 3: Company (narrowed to Category) -->
+      <div class="field-group">
+        <label for="prodManufacturer" class="field-label" data-i18n="editor.company">Company</label>
+        <div class="picker-wrap">
+          <input id="prodManufacturer" class="text-input" type="text" autocomplete="off" placeholder="Pick or search company..." data-i18n-placeholder="editor.companyPlaceholder">
+          <div id="prodMfgPicker" class="picker-dropdown hidden" role="listbox"></div>
+        </div>
+      </div>
+
+      <!-- Main Field 4: Brand (narrowed to Category + Company) -->
+      <div class="field-group">
+        <label for="prodBrand" class="field-label" data-i18n="editor.brand">Brand *</label>
+        <div class="picker-wrap">
+          <input id="prodBrand" class="text-input" type="text" autocomplete="off" required placeholder="Pick or search brand..." data-i18n-placeholder="editor.brandPlaceholder">
+          <div id="prodBrandPicker" class="picker-dropdown hidden" role="listbox"></div>
+        </div>
+      </div>
+
+      <!-- Main Field 5 (Add Mode): Quantity + Unit -->
+      <div id="prodAddQtyRow" class="field-row">
+        <div class="field-group flex-1">
+          <label for="prodQtyInput" class="field-label" data-i18n="editor.quantity">Quantity</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-step-target="prodQtyInput" data-step="-1" aria-label="Decrease quantity" data-i18n-aria="btn.decreaseQty">&minus;</button>
+            <input id="prodQtyInput" class="step-input" type="number" min="1" step="1" value="1" inputmode="numeric">
+            <button type="button" class="step-btn" data-step-target="prodQtyInput" data-step="1" aria-label="Increase quantity" data-i18n-aria="btn.increaseQty">+</button>
+          </div>
+        </div>
+        <div class="field-group unit-select-wrap">
+          <label for="prodUnitSelect" class="field-label" data-i18n="editor.unit">Unit</label>
+          <select id="prodUnitSelect" class="text-input">
+            <option value="pcs" data-i18n="editor.unitPcs">pcs</option>
+            <option value="packs" data-i18n="editor.unitPacks">packs</option>
+            <option value="cartons" data-i18n="editor.unitCartons">cartons</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Main Field 6: Unit Price & Live Total Bar -->
+      <div class="field-group">
+        <label id="prodUnitPriceLabel" for="prodUnitPrice" class="field-label">Unit Price (per pc &middot; optional)</label>
+        <div class="money-input-wrap">
+          <input id="prodUnitPrice" class="text-input money-input" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g., 1500" data-i18n-placeholder="editor.unitPricePlaceholder">
+          <span id="prodCurrencyBadge" class="currency-suffix">IQD</span>
+        </div>
+        <div id="prodPriceCalcSummary" class="calc-total-bar muted" role="status">
+          <span class="calc-total-formula">1 pc</span>
+          <span class="calc-total-value" data-i18n="editor.priceOptional">Price optional</span>
+        </div>
+      </div>
+
+      <!-- Collapsed "See more" Optional Details -->
+      <details id="prodSeeMoreDetails" class="see-more-box">
+        <summary class="see-more-summary">
+          <span class="see-more-label" data-i18n="editor.seeMore">See more</span>
+          <span id="seeMoreMetaHint" class="see-more-hint" data-i18n="editor.seeMoreDefault">Name, Size/Flavor, Agent, Barcodes</span>
+        </summary>
+        <div class="see-more-body">
+          <div class="field-group">
+            <label for="prodSkuName" class="field-label" data-i18n="editor.productName">Product Name (optional)</label>
+            <div class="picker-wrap">
+              <input id="prodSkuName" class="text-input" type="text" autocomplete="off" placeholder="Pick or type product name..." data-i18n-placeholder="editor.productNamePlaceholder">
+              <div id="prodNamePicker" class="picker-dropdown hidden" role="listbox"></div>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="prodSizeFlavor" class="field-label" data-i18n="editor.sizeFlavor">Size / Flavor (optional)</label>
+            <div class="picker-wrap">
+              <input id="prodSizeFlavor" class="text-input" type="text" autocomplete="off" placeholder="e.g., 142g / Chocolate" data-i18n-placeholder="editor.sizeFlavorPlaceholder">
+              <div id="prodSizePicker" class="picker-dropdown hidden" role="listbox"></div>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="prodDistributor" class="field-label" data-i18n="editor.distributor">Local Distributor / Agent</label>
+            <div class="picker-wrap">
+              <input id="prodDistributor" class="text-input" type="text" autocomplete="off" placeholder="Leave blank for Unassigned" data-i18n-placeholder="editor.distributorPlaceholder">
+              <div id="prodDistPicker" class="picker-dropdown hidden" role="listbox"></div>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="prodBarcodeAddInput" class="field-label" data-i18n="editor.barcodesLabel">Barcodes (multi-origin EAN-13 supported)</label>
+            <div id="barcodeChipsList" class="barcode-chips-wrap"></div>
+            <div class="inline-barcode-row">
+              <input id="prodBarcodeAddInput" class="text-input flex-1" type="text" inputmode="numeric" placeholder="Type EAN / UPC barcode" data-i18n-placeholder="editor.barcodePlaceholder">
+              <button id="btnAddBarcodeChip" class="btn btn-outline btn-sm" type="button" data-i18n="btn.add">Add</button>
+              <button id="btnScanBarcodeChip" class="scan-btn small" type="button" aria-label="Scan barcode into product" data-i18n-aria="editor.scanBarcode">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+                  <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+                  <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+                  <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                  <line x1="8" y1="8" x2="8" y2="16"></line>
+                  <line x1="12" y1="8" x2="12" y2="16"></line>
+                  <line x1="16" y1="8" x2="16" y2="16"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="prodDistModel" class="field-label" data-i18n="editor.distModel">Distribution Model</label>
+            <select id="prodDistModel" class="text-input">
+              <option value="Sole KRG Bottler">Sole KRG Bottler</option>
+              <option value="Exclusive Iraq Agent">Exclusive Iraq Agent</option>
+              <option value="Multi-Agent (Verify)">Multi-Agent (Verify)</option>
+              <option value="Open Wholesale (Verify)">Open Wholesale (Verify)</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="prodImageUrl" class="field-label" data-i18n="editor.imageUrl">Image URL (optional)</label>
+            <input id="prodImageUrl" class="text-input" type="url" placeholder="https://...">
+          </div>
+        </div>
+      </details>
+
+      <div id="editProductExtraActions" class="editor-extra-actions hidden">
+        <button id="btnToggleHideProduct" class="btn btn-outline btn-block" type="button" data-i18n="btn.hideProduct">Not Sold Here / Hide</button>
+        <button id="btnDeleteProduct" class="btn btn-danger-outline btn-block" type="button" data-i18n="btn.deleteProduct">Delete Product</button>
+      </div>
+
+      <div id="addModeFooter" class="sheet-actions">
+        <button id="btnSaveProductOnly" class="btn btn-outline" type="button" data-i18n="btn.saveOnly">Save Only</button>
+        <button id="btnSaveAndLogProduct" class="btn btn-primary" type="submit" data-i18n="btn.saveAndLog">Save &amp; Log</button>
+      </div>
+      <div id="editModeFooter" class="sheet-actions single hidden">
+        <button id="btnSaveProductChanges" class="btn btn-primary btn-block" type="submit" data-i18n="btn.saveChanges">Save Changes</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 4. Brand & Distributor Manager Sheet -->
+  <div id="editBrandSheet" class="bottom-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="editBrandTitle">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-header">
+      <div>
+        <h2 id="editBrandTitle" class="sheet-title" data-i18n="brandSheet.defaultTitle">Edit Brand</h2>
+        <p id="editBrandSubtitle" class="sheet-subtitle" data-i18n="brandSheet.sub">Applies across all products under this brand</p>
+      </div>
+      <button class="icon-btn" type="button" data-close-sheet="editBrandSheet" aria-label="Close" data-i18n-aria="btn.close">&times;</button>
+    </div>
+    <form id="editBrandForm" class="sheet-body">
+      <div class="field-group">
+        <label for="editBrandName" class="field-label" data-i18n="brandSheet.name">Brand Name *</label>
+        <input id="editBrandName" class="text-input" type="text" required>
+      </div>
+
+      <div class="field-group">
+        <label for="editBrandMfg" class="field-label" data-i18n="brandSheet.mfg">Manufacturer / Parent Company</label>
+        <div class="picker-wrap">
+          <input id="editBrandMfg" class="text-input" type="text" autocomplete="off" placeholder="e.g., PepsiCo">
+          <div id="editBrandMfgPicker" class="picker-dropdown hidden" role="listbox"></div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="editBrandDist" class="field-label" data-i18n="brandSheet.dist">Assigned KRG Distributor</label>
+        <div class="picker-wrap">
+          <input id="editBrandDist" class="text-input" type="text" autocomplete="off" placeholder="Leave blank for Unassigned" data-i18n-placeholder="editor.distributorPlaceholder">
+          <div id="editBrandDistPicker" class="picker-dropdown hidden" role="listbox"></div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="editBrandModel" class="field-label" data-i18n="editor.distModel">Distribution Model</label>
+        <select id="editBrandModel" class="text-input">
+          <option value="Sole KRG Bottler">Sole KRG Bottler</option>
+          <option value="Exclusive Iraq Agent">Exclusive Iraq Agent</option>
+          <option value="Multi-Agent (Verify)">Multi-Agent (Verify)</option>
+          <option value="Open Wholesale (Verify)">Open Wholesale (Verify)</option>
+        </select>
+      </div>
+
+      <label class="checkbox-row" for="editBrandUpdateReturns">
+        <input id="editBrandUpdateReturns" type="checkbox" checked>
+        <span data-i18n="brandSheet.updateReturns">Also update open entries in Returns Queue</span>
+      </label>
+
+      <button id="btnToggleHideBrand" class="btn btn-outline btn-block" type="button" data-i18n="btn.hideBrand">Hide Brand (Not Sold Here)</button>
+
+      <div class="sheet-actions single">
+        <button type="submit" class="btn btn-primary btn-block" data-i18n="btn.saveBrand">Save Brand</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 5. Barcode Scanner Sheet -->
+  <div id="scannerSheet" class="bottom-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="scannerTitle">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-header">
+      <div>
+        <h2 id="scannerTitle" class="sheet-title" data-i18n="scanner.title">Scan Barcode</h2>
+        <p id="scannerSubtitle" class="sheet-subtitle" data-i18n="scanner.lookupSub">Checks local catalog first, then Open Food Facts</p>
+      </div>
+      <button class="icon-btn" type="button" data-close-sheet="scannerSheet" aria-label="Close" data-i18n-aria="btn.close">&times;</button>
+    </div>
+    <div class="sheet-body">
+      <div id="barcodeReader" class="scanner-viewport"></div>
+      <p id="scannerStatus" class="field-hint scanner-status" data-i18n="scanner.pointCamera">Point camera at product barcode...</p>
+      <form id="manualBarcodeForm" class="field-group">
+        <label for="manualBarcodeInput" class="field-label" data-i18n="scanner.manualLabel">Or enter barcode manually</label>
+        <div class="inline-barcode-row">
+          <input id="manualBarcodeInput" class="text-input flex-1" type="text" inputmode="numeric" placeholder="e.g., 8690536845590">
+          <button type="submit" class="btn btn-primary" style="height:46px;" data-i18n="btn.lookup">Lookup</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6. Photo Lightbox Sheet -->
   <div id="photoSheet" class="bottom-sheet hidden" role="dialog" aria-modal="true" aria-label="Proof photo preview">
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="sheet-header">
-      <h2 id="photoSheetTitle" class="sheet-title">Proof Photo</h2>
-      <button class="icon-btn" type="button" data-close-sheet="photoSheet" aria-label="Close">&times;</button>
+      <h2 id="photoSheetTitle" class="sheet-title" data-i18n="photo.titleDefault">Proof Photo</h2>
+      <button class="icon-btn" type="button" data-close-sheet="photoSheet" aria-label="Close" data-i18n-aria="btn.close">&times;</button>
     </div>
     <div class="sheet-body center">
       <img id="lightboxImage" src="" alt="Proof photo full view" class="lightbox-img">
     </div>
   </div>
 
-  <!-- 4. Settings & Backup Sheet -->
+  <!-- 7. Settings & Backup Sheet -->
   <div id="settingsSheet" class="bottom-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="sheet-header">
       <div>
-        <h2 id="settingsTitle" class="sheet-title">Settings &amp; Backup</h2>
-        <p class="sheet-subtitle">Local storage usage, mappings &amp; data export</p>
+        <h2 id="settingsTitle" class="sheet-title" data-i18n="settings.title">Settings &amp; Backup</h2>
+        <p class="sheet-subtitle" data-i18n="settings.sub">Language, currency, cloud sync, CSV &amp; backups</p>
       </div>
-      <button class="icon-btn" type="button" data-close-sheet="settingsSheet" aria-label="Close">&times;</button>
+      <button class="icon-btn" type="button" data-close-sheet="settingsSheet" aria-label="Close" data-i18n-aria="btn.close">&times;</button>
     </div>
     <div class="sheet-body">
-      <div class="stats-card" id="storageStats"></div>
-
-      <div class="field-group">
-        <label class="field-label">Backup / Restore</label>
-        <div class="settings-btn-row">
-          <button id="btnExportJson" class="btn btn-outline flex-1" type="button">Export JSON</button>
-          <button id="btnImportJson" class="btn btn-outline flex-1" type="button">Import JSON</button>
-          <input id="importJsonInput" type="file" accept="application/json,.json" class="sr-only" aria-hidden="true">
+      <div class="field-group" id="cloudSyncSection">
+        <label class="field-label" data-i18n="settings.cloudSync">Cloud Sync (Shared Across Phones)</label>
+        <div class="stats-card" id="cloudSyncCard" style="align-items:center;gap:10px;">
+          <span id="cloudSyncStatus">Local mode · Sign in to sync</span>
+          <button id="btnCloudAuth" class="btn btn-primary" type="button" style="height:36px;padding:0 12px;font-size:12px;">Sign in</button>
         </div>
       </div>
 
+      <div class="stats-card wrap" id="storageStats"></div>
+
+      <!-- Language Setting (Settings ONLY) -->
       <div class="field-group">
-        <label class="field-label">Saved Brand Mappings</label>
+        <label for="settingsLanguageSelect" class="field-label" data-i18n="settings.language">Language</label>
+        <select id="settingsLanguageSelect" class="text-input">
+          <option value="en">English</option>
+          <option value="ckb">کوردی (سۆرانی)</option>
+          <option value="ar">العربية</option>
+        </select>
+      </div>
+
+      <!-- Currency Setting -->
+      <div class="field-group">
+        <label for="settingsCurrencySelect" class="field-label" data-i18n="settings.currency">Price Currency</label>
+        <select id="settingsCurrencySelect" class="text-input">
+          <option value="IQD" data-i18n="settings.currencyIQD">IQD (Iraqi Dinar — Default)</option>
+          <option value="USD" data-i18n="settings.currencyUSD">USD ($ US Dollar)</option>
+        </select>
+      </div>
+
+      <!-- Hidden Items Toggle & Restore -->
+      <div class="field-group">
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-title" data-i18n="settings.showHiddenTitle">Show Hidden Items in Catalog</div>
+            <div id="hiddenItemsSummary" class="field-hint">0 hidden products · 0 hidden brands</div>
+          </div>
+          <label class="switch" aria-label="Show hidden items in catalog" data-i18n-aria="settings.showHiddenTitle">
+            <input id="toggleShowHidden" type="checkbox">
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+        <details id="hiddenItemsDetails" class="hidden-details hidden">
+          <summary data-i18n="settings.manageHidden">Manage hidden items</summary>
+          <div id="hiddenItemsList" class="mappings-list" style="margin-top:8px;"></div>
+        </details>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" data-i18n="settings.csvTitle">Bulk Import Catalog (CSV)</label>
+        <div class="settings-btn-row">
+          <label id="btnImportCsv" for="importCsvInput" class="btn btn-outline flex-1" role="button" tabindex="0" data-i18n="settings.importCsv">Import CSV</label>
+          <button id="btnDownloadCsvTemplate" class="btn btn-ghost" type="button" data-i18n="settings.sampleCsv">Sample CSV</button>
+          <input id="importCsvInput" type="file" accept=".csv,text/csv" class="file-input-hidden">
+        </div>
+        <p class="field-hint" data-i18n="settings.csvHint">10-col (+ optional unit_price) or legacy 9/6-col CSV</p>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" data-i18n="settings.backupTitle">Backup &amp; Storage</label>
+        <div class="settings-btn-row">
+          <button id="btnExportJson" class="btn btn-outline flex-1" type="button" data-i18n="settings.exportJson">Export JSON</button>
+          <label id="btnImportJson" for="importJsonInput" class="btn btn-outline flex-1" role="button" tabindex="0" data-i18n="settings.importJson">Import JSON</label>
+          <input id="importJsonInput" type="file" accept="application/json,.json" class="file-input-hidden">
+        </div>
+        <button id="btnClearArchiveOnly" class="btn btn-outline btn-block clear-archive-btn" type="button" data-i18n="settings.clearArchiveOnly">Clear Archive Only</button>
+        <p class="field-hint" data-i18n="settings.clearArchiveHint">Deletes resolved Archive entries only. Keeps all learned distributors, brands, products, prices &amp; pending returns.</p>
+      </div>
+
+      <div class="field-group">
+        <label for="settingsBrandSearch" class="field-label" data-i18n="settings.brandManager">Brand &amp; Distributor Manager</label>
+        <input id="settingsBrandSearch" class="text-input" type="search" placeholder="Search brand, company, or distributor..." data-i18n-placeholder="settings.brandSearchPlaceholder">
         <div id="mappingsList" class="mappings-list"></div>
       </div>
 
       <div class="field-group">
-        <label class="field-label">Danger Zone</label>
-        <button id="btnResetAll" class="btn btn-danger-outline btn-block" type="button">Clear All Logs &amp; Mappings</button>
+        <label class="field-label" data-i18n="settings.dangerZone">Danger Zone</label>
+        <button id="btnResetAll" class="btn btn-danger-outline btn-block" type="button" data-i18n="settings.resetAll">Clear All Logs, Custom Items &amp; Mappings</button>
       </div>
     </div>
   </div>
@@ -335,6 +742,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
+  <script src="./js/vendor/html5-qrcode.min.js" defer></script>
   <script type="module" src="./js/app.js"></script>
 </body>
 </html>

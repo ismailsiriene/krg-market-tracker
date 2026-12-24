@@ -1,15 +1,21 @@
-const CACHE_NAME = 'krg-returns-cache-v1';
+const CACHE_NAME = 'krg-returns-cache-v11';
 const APP_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './catalog.json',
   './css/styles.css',
+  './js/i18n.js',
+  './js/idb.js',
+  './js/csv.js',
+  './js/scanner.js',
+  './js/firebase.js',
   './js/store.js',
   './js/catalog.js',
   './js/media.js',
   './js/whatsapp.js',
   './js/app.js',
+  './js/vendor/html5-qrcode.min.js',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
@@ -36,19 +42,21 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
 
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  // Network-first for same-origin app assets so updates apply immediately while staying offline-ready
   event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request)
-        .then((response) => {
-          if (!response || response.status !== 200 || response.type !== 'basic') {
-            return response;
-          }
+    fetch(request)
+      .then((response) => {
+        if (response && response.status === 200 && response.type === 'basic') {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          return response;
-        })
-        .catch(() => caches.match('./index.html'));
-    })
+        }
+        return response;
+      })
+      .catch(() => caches.match(request).then((cached) => cached || caches.match('./index.html')))
   );
 });

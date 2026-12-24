@@ -1,0 +1,13 @@
+{
+  "name": "krg-market-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "KRG Market Expiry & Returns Tracker PWA served on Cloud Run with Firestore sync.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
