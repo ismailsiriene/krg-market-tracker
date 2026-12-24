@@ -1,4 +1,4 @@
-const CACHE_NAME = 'krg-returns-cache-v13';
+const CACHE_NAME = 'krg-returns-cache-v15';
 const APP_ASSETS = [
   './',
   './index.html',

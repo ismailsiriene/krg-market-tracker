@@ -483,12 +483,13 @@ export function setProductUnitPrice(productId, price, unit = 'pcs') {
 
 // ---------- Cascading ("Differential Diagnosis") Picker Queries ----------
 export function findBrandMetadata(brandName) {
-  const target = String(brandName || '').trim().toLowerCase();
+  const norm = (s) => String(s || '').trim().toLowerCase().replace(/['’`]/g, '');
+  const target = norm(brandName);
   if (!target) return null;
   const bMap = getMergedBrandMap();
   let matched = null;
   for (const b of bMap.values()) {
-    if (b.name.toLowerCase() === target) {
+    if (norm(b.name) === target) {
       matched = b;
       break;
     }

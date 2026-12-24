@@ -27,6 +27,8 @@
         document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
         if (settings.startupAnimation === false) {
           document.documentElement.classList.add('no-splash');
+        } else if (typeof performance !== 'undefined' && performance.now) {
+          window.__splashStartedAt = performance.now();
         }
       } catch (e) {}
     })();
@@ -60,6 +62,26 @@
     </div>
     <div class="splash-skip-hint" data-i18n="splash.skipHint">Tap anywhere to skip</div>
   </div>
+  <script>
+    (function () {
+      try {
+        var l = document.documentElement.lang;
+        if (l === 'ckb' || l === 'ar') {
+          var s = document.getElementById('startupSplash');
+          if (!s) return;
+          var tag = s.querySelector('.splash-tagline');
+          var hint = s.querySelector('.splash-skip-hint');
+          if (l === 'ckb') {
+            if (tag) tag.textContent = 'بەڕێوەبردنی بەسەرچوون و گەڕاوەکان';
+            if (hint) hint.textContent = 'لە هەر شوێنێک کلیک بکە بۆ تێپەڕاندن';
+          } else {
+            if (tag) tag.textContent = 'إدارة الصلاحية والمرتجعات';
+            if (hint) hint.textContent = 'اضغط في أي مكان للتخطي';
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
 
   <div class="app-shell">
     <!-- Clean Top Header (no subtitle / status line) -->
@@ -146,7 +168,7 @@
             <option value="az" data-i18n="sort.az">Sort: A–Z</option>
             <option value="za" data-i18n="sort.za">Sort: Z–A</option>
           </select>
-          <button id="btnOpenAddProduct" class="btn-compact-primary" type="button" data-i18n="btn.addProduct">+ Add Product</button>
+          <button id="btnOpenAddProduct" class="btn-compact-primary" type="button" data-i18n="btn.quickLog">+ Quick Log</button>
         </div>
 
         <!-- Breadcrumb Navigation -->
@@ -200,6 +222,32 @@
         </div>
         <div id="historyList" class="content-list"></div>
       </section>
+
+      <!-- Centered Minimalistic Authorization Footer (always visible when scrolled to bottom) -->
+      <footer class="app-attribution" aria-label="Powered by Ismail Siriene 2027">
+        <div class="attribution-badge" dir="ltr">
+          <span class="attribution-emblem" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
+              <defs>
+                <linearGradient id="isGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#138562"/>
+                  <stop offset="100%" stop-color="#074432"/>
+                </linearGradient>
+              </defs>
+              <rect x="1" y="1" width="26" height="26" rx="8" fill="url(#isGrad)" stroke="rgba(13,107,78,0.28)" stroke-width="1"/>
+              <rect x="6.5" y="8" width="2.4" height="12" rx="1.2" fill="#ffffff"/>
+              <path d="M19.8 10.6C19.8 9.2 18.4 8.2 16.3 8.2C14.3 8.2 12.9 9.2 12.9 10.7C12.9 12.1 14 12.8 16.1 13.3L17.1 13.5C18.3 13.8 18.9 14.3 18.9 15.2C18.9 16.2 17.9 16.9 16.3 16.9C14.7 16.9 13.7 16.2 13.4 15.1" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/>
+              <circle cx="21.5" cy="6.5" r="2" fill="#a7f3d0"/>
+            </svg>
+          </span>
+          <span class="attribution-text">
+            <span class="attribution-prefix">Powered by</span>
+            <strong class="attribution-author">Ismail Siriene</strong>
+            <span class="attribution-sep" aria-hidden="true">&middot;</span>
+            <span class="attribution-year">2027</span>
+          </span>
+        </div>
+      </footer>
     </main>
 
     <!-- Bottom Tab Navigation -->
@@ -457,6 +505,25 @@
         </button>
       </div>
 
+      <!-- Unified 1-Step Quick Log Controls (visible in Add mode, hidden in Edit mode) -->
+      <div id="prodQuickLogSection" class="quick-log-panel">
+        <div class="segmented" role="tablist" aria-label="Log type">
+          <button type="button" class="seg-btn active" id="prodSegExpiry" data-prod-log-type="expiry" data-i18n="log.typeExpiry">Near Expiry</button>
+          <button type="button" class="seg-btn" id="prodSegDamaged" data-prod-log-type="damaged" data-i18n="log.typeDamaged">Damaged / Broken</button>
+        </div>
+
+        <div id="prodExpiryDateGroup" class="field-group">
+          <label for="prodExpiryDateInput" class="field-label" data-i18n="log.expiryDate">Expiry Date</label>
+          <input id="prodExpiryDateInput" class="text-input" type="date">
+          <div class="quick-date-row">
+            <button type="button" class="mini-chip" data-prod-add-days="3">+3d</button>
+            <button type="button" class="mini-chip" data-prod-add-days="7">+7d</button>
+            <button type="button" class="mini-chip" data-prod-add-days="14">+14d</button>
+            <button type="button" class="mini-chip" data-prod-add-days="30">+30d</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Main Field 2: Category -->
       <div class="field-group">
         <label for="prodCategory" class="field-label" data-i18n="editor.category">Category *</label>
@@ -481,23 +548,27 @@
         </div>
       </div>
 
-      <!-- Main Field 5 (Add Mode): Quantity + Unit -->
+      <!-- Main Field 5 (Add Mode): Quantity + Unit (or Inside pack of for Damaged) -->
       <div id="prodAddQtyRow" class="field-row">
         <div class="field-group flex-1">
-          <label for="prodQtyInput" class="field-label" data-i18n="editor.quantity">Quantity</label>
+          <label id="prodQtyLabel" for="prodQtyInput" class="field-label" data-i18n="editor.quantity">Quantity</label>
           <div class="stepper">
             <button type="button" class="step-btn" data-step-target="prodQtyInput" data-step="-1" aria-label="Decrease quantity" data-i18n-aria="btn.decreaseQty">&minus;</button>
             <input id="prodQtyInput" class="step-input" type="number" min="1" step="1" value="1" inputmode="numeric">
             <button type="button" class="step-btn" data-step-target="prodQtyInput" data-step="1" aria-label="Increase quantity" data-i18n-aria="btn.increaseQty">+</button>
           </div>
         </div>
-        <div class="field-group unit-select-wrap">
+        <div id="prodUnitWrap" class="field-group unit-select-wrap">
           <label for="prodUnitSelect" class="field-label" data-i18n="editor.unit">Unit</label>
           <select id="prodUnitSelect" class="text-input">
             <option value="pcs" data-i18n="editor.unitPcs">pcs</option>
             <option value="packs" data-i18n="editor.unitPacks">packs</option>
             <option value="cartons" data-i18n="editor.unitCartons">cartons</option>
           </select>
+        </div>
+        <div id="prodPackSizeWrap" class="field-group flex-1 hidden">
+          <label for="prodPackSizeInput" class="field-label" data-i18n="log.insidePackOf">Inside pack of</label>
+          <input id="prodPackSizeInput" class="text-input" type="number" min="1" step="1" placeholder="e.g., 24" data-i18n-placeholder="log.insidePackPlaceholder" inputmode="numeric">
         </div>
       </div>
 
@@ -512,6 +583,12 @@
           <span class="calc-total-formula">1 pc</span>
           <span class="calc-total-value" data-i18n="editor.priceOptional">Price optional</span>
         </div>
+      </div>
+
+      <!-- Optional Note (Add / Quick Log Mode only) -->
+      <div id="prodNoteGroup" class="field-group">
+        <label for="prodNoteInput" class="field-label" data-i18n="log.noteLabel">Note (optional)</label>
+        <input id="prodNoteInput" class="text-input" type="text" placeholder="e.g., Leaking cans, crushed box, shelf B2" data-i18n-placeholder="log.notePlaceholder">
       </div>
 
       <!-- Collapsed "See more" Optional Details -->
@@ -588,8 +665,8 @@
       </div>
 
       <div id="addModeFooter" class="sheet-actions">
-        <button id="btnSaveProductOnly" class="btn btn-outline" type="button" data-i18n="btn.saveOnly">Save Only</button>
-        <button id="btnSaveAndLogProduct" class="btn btn-primary" type="submit" data-i18n="btn.saveAndLog">Save &amp; Log</button>
+        <button id="btnSaveProductOnly" class="btn btn-outline" type="button" data-i18n="btn.catalogOnly">Catalog Only</button>
+        <button id="btnSaveAndLogProduct" class="btn btn-primary" type="submit" data-i18n="log.submitBtn">Add to Return Queue</button>
       </div>
       <div id="editModeFooter" class="sheet-actions single hidden">
         <button id="btnSaveProductChanges" class="btn btn-primary btn-block" type="submit" data-i18n="btn.saveChanges">Save Changes</button>

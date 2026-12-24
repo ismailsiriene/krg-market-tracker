@@ -104,6 +104,7 @@ const ui = {
   categoryId: null,
   manufacturerName: null,
   brandId: null,
+  autoSkippedCompany: false,
   searchQuery: '',
   searchDetail: null, // null | { type: 'company'|'brand', name, brandId?, brandIds?, primaryCategoryId? }
   historyFilter: 'all', // 'all' | 'returned' | 'replaced'
@@ -121,8 +122,9 @@ const ui = {
   logType: 'expiry', // 'expiry' | 'damaged'
   logPhotoRef: null,
 
-  // Unified Product Editor (Add / Edit)
+  // Unified Product Editor (Quick Log / Edit)
   editorMode: 'add', // 'add' | 'edit'
+  editorLogType: 'expiry', // 'expiry' | 'damaged'
   editorProductId: null,
   editorBarcodes: [],
   editorPhotoRef: null,
@@ -448,7 +450,7 @@ function dismissStartupSplash(immediate = false) {
   }, 400);
 }
 
-function playStartupSplash({ force = false } = {}) {
+function playStartupSplash({ force = false, isBoot = false } = {}) {
   const splash = document.getElementById('startupSplash');
   if (!splash) return;
   if (!force && !getStartupAnimationEnabled()) {
@@ -457,11 +459,24 @@ function playStartupSplash({ force = false } = {}) {
     return;
   }
 
+  // On initial page boot, CSS keyframes already started on #startupSplash.is-playing.
+  // Never strip/re-add is-playing or force reflow here (that caused a dark flash + double cycle).
+  if (isBoot && !force && splash.classList.contains('is-playing') && !splash.classList.contains('hidden')) {
+    const startedAt = typeof window.__splashStartedAt === 'number' ? window.__splashStartedAt : performance.now();
+    const elapsed = Math.max(0, performance.now() - startedAt);
+    const remaining = Math.max(260, 1650 - elapsed);
+    clearTimeout(splashTimer);
+    clearTimeout(splashRemoveTimer);
+    document.documentElement.classList.remove('no-splash');
+    splashTimer = setTimeout(() => dismissStartupSplash(false), remaining);
+    return;
+  }
+
   clearTimeout(splashTimer);
   clearTimeout(splashRemoveTimer);
   document.documentElement.classList.remove('no-splash');
   splash.classList.remove('hidden', 'is-exiting', 'is-playing');
-  // Force reflow so CSS keyframes replay smoothly every time Preview runs
+  // Force reflow so CSS keyframes replay smoothly when Preview runs
   void splash.offsetWidth;
   splash.classList.add('is-playing');
 
@@ -783,6 +798,7 @@ function renderDistributorChips() {
       ui.categoryId = null;
       ui.manufacturerName = null;
       ui.brandId = null;
+      ui.autoSkippedCompany = false;
       ui.searchDetail = null;
       if (ui.distributorFilter !== 'ALL' && ui.distributorFilter !== 'NEEDS_VERIFY' && ui.distributorFilter !== 'Unassigned') {
         recordUsage({ distributor: ui.distributorFilter, weight: 1 });
@@ -833,6 +849,49 @@ function renderBreadcrumb() {
 
   trailEl.innerHTML = parts.join(' &rsaquo; ');
   bar.classList.remove('hidden');
+}
+
+function renderHomeRecentStripHtml() {
+  const logs = getState().logs || [];
+  const seen = new Set();
+  const recentProducts = [];
+  const ordered = [...logs].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+
+  for (const log of ordered) {
+    if (!log.productId || seen.has(log.productId)) continue;
+    const prod = getProductById(log.productId);
+    if (!prod) continue;
+    seen.add(prod.id);
+    recentProducts.push(prod);
+    if (recentProducts.length >= 6) break;
+  }
+
+  if (!recentProducts.length) return '';
+
+  return `
+    <div class="recent-strip-wrap">
+      <div class="section-heading">
+        <span>${esc(t('home.recentItemsTitle'))}</span>
+      </div>
+      <div class="recent-strip">
+        ${recentProducts.map((p) => {
+          const title = p.sku_name || p.brand;
+          const parts = [p.brand && p.brand !== title ? p.brand : '', p.size_flavor].filter(Boolean);
+          const mfgFallback = p.manufacturer && p.manufacturer.toLowerCase() !== title.toLowerCase() ? p.manufacturer : '';
+          const sub = parts.join(' · ') || mfgFallback || getCategoryLabel(p.categoryId, p.category);
+          return `
+            <button type="button" class="recent-pill-card" data-recent-product-id="${esc(p.id)}">
+              ${renderThumbHtml({ imageRef: p.imageUrl, fallbackIcon: p.categoryIcon, alt: title, size: 'sm' })}
+              <span class="recent-pill-meta">
+                <span class="recent-pill-title">${esc(title)}</span>
+                <span class="recent-pill-sub">${esc(sub || '')}</span>
+              </span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
 }
 
 function renderHomeSummaryHtml() {
@@ -1079,7 +1138,8 @@ function renderSearchDetailView(list, detail) {
               ${esc(t('returns.copyWhatsApp', { n: matchingPending.length }))}
             </button>
           ` : ''}
-          <button type="button" class="btn btn-outline" id="btnBrowseFromSearchDetail">${esc(t('search.browseLogNew'))}</button>
+          <button type="button" class="btn ${matchingPending.length ? 'btn-soft-primary' : 'btn-primary'}" id="btnQuickLogEntity">${esc(t('search.logForEntity', { name: detail.name }))}</button>
+          <button type="button" class="btn btn-outline" id="btnBrowseFromSearchDetail">${esc(t('search.browseProducts'))}</button>
         </div>
       </div>
     </div>
@@ -1095,7 +1155,7 @@ function renderSearchDetailView(list, detail) {
         <h3>${esc(t('search.emptyDetailTitle'))}</h3>
         <p>${esc(t('search.emptyDetailSub', { name: detail.name }))}</p>
         <div class="empty-state-action" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
-          <button type="button" class="btn btn-outline" id="btnAddEntityProduct">${esc(t('search.addForEntity', { name: detail.name }))}</button>
+          <button type="button" class="btn btn-outline" id="btnAddEntityProduct">${esc(t('search.logForEntity', { name: detail.name }))}</button>
         </div>
       </div>
     `;
@@ -1130,6 +1190,7 @@ function renderSearchDetailView(list, detail) {
     if (searchInput) searchInput.value = '';
     if (clearBtn) clearBtn.classList.add('hidden');
     ui.searchDetail = null;
+    ui.autoSkippedCompany = false;
 
     if (isCompany) {
       ui.categoryId = null;
@@ -1144,7 +1205,7 @@ function renderSearchDetailView(list, detail) {
     renderLogView();
   });
 
-  document.getElementById('btnAddEntityProduct')?.addEventListener('click', () => {
+  const openEntityQuickLog = () => {
     if (isCompany) {
       openProductEditorSheet('add', null, { categoryId: detail.primaryCategoryId || 'drinks', manufacturer: detail.name });
     } else {
@@ -1152,10 +1213,14 @@ function renderSearchDetailView(list, detail) {
       openProductEditorSheet('add', null, {
         categoryId: detail.primaryCategoryId || 'drinks',
         manufacturer: b?.manufacturer || '',
-        brand: detail.name
+        brand: detail.name,
+        default_distributor: b?.effectiveDistributor && b.effectiveDistributor !== 'Unassigned' ? b.effectiveDistributor : '',
+        distribution_model: b?.distribution_model || ''
       });
     }
-  });
+  };
+  document.getElementById('btnQuickLogEntity')?.addEventListener('click', openEntityQuickLog);
+  document.getElementById('btnAddEntityProduct')?.addEventListener('click', openEntityQuickLog);
 
   list.querySelectorAll('[data-resolve-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1393,7 +1458,7 @@ function renderLogView() {
     return;
   }
 
-  // Level 2: Category -> Companies directly (Subgroup removed)
+  // Level 2: Category -> Companies directly (auto-skip redundant single-brand companies)
   if (ui.categoryId) {
     const mfgs = getManufacturers(ui.categoryId, ui.distributorFilter, ui.catalogSort, ui.showHidden);
     list.innerHTML = `
@@ -1417,20 +1482,32 @@ function renderLogView() {
 
     list.querySelectorAll('[data-mfg-name]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        ui.manufacturerName = btn.dataset.mfgName;
-        recordUsage({ categoryId: ui.categoryId, manufacturer: ui.manufacturerName, weight: 1 });
+        const mfgName = btn.dataset.mfgName;
+        ui.manufacturerName = mfgName;
+        const mfgBrands = getBrandsByManufacturer(ui.categoryId, mfgName, ui.distributorFilter, ui.catalogSort, ui.showHidden);
+        if (mfgBrands.length === 1) {
+          ui.brandId = mfgBrands[0].id;
+          ui.autoSkippedCompany = true;
+          recordUsage({ categoryId: ui.categoryId, manufacturer: mfgName, brandId: mfgBrands[0].id, weight: 1 });
+        } else {
+          ui.brandId = null;
+          ui.autoSkippedCompany = false;
+          recordUsage({ categoryId: ui.categoryId, manufacturer: mfgName, weight: 1 });
+        }
         renderLogView();
       });
     });
     return;
   }
 
-  // Level 1: Main Categories Grid + Home Summary Section
+  // Level 1: Quick Re-Log (Recent) Strip + Main Categories Grid + Home Summary Section
   const cats = getCategories(ui.distributorFilter, ui.catalogSort, ui.showHidden);
   const counts = getCatalogCounts({ includeHidden: ui.showHidden });
+  const recentStripHtml = renderHomeRecentStripHtml();
 
   if (!cats.length) {
     list.innerHTML = `
+      ${recentStripHtml}
       <div class="empty-state">
         <h3>${esc(t('home.noMatchTitle'))}</h3>
         <p>${esc(t('home.noMatchSub'))}</p>
@@ -1439,6 +1516,7 @@ function renderLogView() {
     `;
   } else {
     list.innerHTML = `
+      ${recentStripHtml}
       <div class="section-heading">
         <span>${esc(t('home.browseCategories'))}</span>
         <span>${esc(t('home.skusCount', { n: counts.visibleProducts }))}</span>
@@ -1458,9 +1536,18 @@ function renderLogView() {
     `;
   }
 
+  list.querySelectorAll('[data-recent-product-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      handleProductSelected(btn.dataset.recentProductId);
+    });
+  });
+
+  bindThumbFallbacks(list);
+
   list.querySelectorAll('[data-cat-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
       ui.categoryId = btn.dataset.catId;
+      ui.autoSkippedCompany = false;
       recordUsage({ categoryId: ui.categoryId, weight: 1 });
       renderLogView();
     });
@@ -1659,11 +1746,25 @@ function updateProdPriceCalcSummary() {
   if (!qtyEl || !unitEl || !priceEl) return;
 
   const qty = Math.max(1, parseInt(qtyEl.value, 10) || 1);
-  const unit = unitEl.value || 'pcs';
+  const isDamaged = ui.editorMode === 'add' && ui.editorLogType === 'damaged';
+  const unit = isDamaged ? 'pcs' : (unitEl.value || 'pcs');
   const cur = getCurrency();
   if (labelEl) labelEl.textContent = t('editor.unitPriceLabel', { unit: getUnitLabel(unit, 1) });
   if (badgeEl) badgeEl.textContent = cur;
-  renderPriceCalcBar('prodPriceCalcSummary', qty, unit, priceEl.value.trim(), false);
+  renderPriceCalcBar('prodPriceCalcSummary', qty, unit, priceEl.value.trim(), isDamaged);
+}
+
+function setEditorLogType(type) {
+  const next = type === 'damaged' ? 'damaged' : 'expiry';
+  ui.editorLogType = next;
+  document.getElementById('prodSegExpiry')?.classList.toggle('active', next === 'expiry');
+  document.getElementById('prodSegDamaged')?.classList.toggle('active', next === 'damaged');
+  document.getElementById('prodExpiryDateGroup')?.classList.toggle('hidden', next !== 'expiry');
+  document.getElementById('prodUnitWrap')?.classList.toggle('hidden', next !== 'expiry');
+  document.getElementById('prodPackSizeWrap')?.classList.toggle('hidden', next !== 'damaged');
+  const qtyLabel = document.getElementById('prodQtyLabel');
+  if (qtyLabel) qtyLabel.textContent = next === 'damaged' ? t('log.damagedUnits') : t('editor.quantity');
+  updateProdPriceCalcSummary();
 }
 
 function syncLogUnitPriceForUnit(product, overridePrice = null) {
@@ -1870,9 +1971,14 @@ function openProductEditorSheet(mode = 'add', productId = null, prefill = {}, af
     return;
   }
 
-  document.getElementById('productEditorTitle').textContent = isEdit ? t('editor.editTitle') : t('editor.addTitle');
-  document.getElementById('productEditorSubtitle').textContent = isEdit ? t('editor.editSub') : t('editor.addSub');
+  document.getElementById('productEditorTitle').textContent = isEdit ? t('editor.editTitle') : t('editor.quickLogTitle');
+  document.getElementById('productEditorSubtitle').textContent = isEdit ? t('editor.editSub') : t('editor.quickLogSub');
   document.getElementById('prodCurrencyBadge').textContent = getCurrency();
+
+  const quickLogSec = document.getElementById('prodQuickLogSection');
+  const noteGroup = document.getElementById('prodNoteGroup');
+  quickLogSec?.classList.toggle('hidden', isEdit);
+  noteGroup?.classList.toggle('hidden', isEdit);
 
   const catSel = document.getElementById('prodCategory');
   const wantedCat = existing ? existing.categoryId : (prefill.categoryId || ui.categoryId || 'drinks');
@@ -1885,7 +1991,7 @@ function openProductEditorSheet(mode = 'add', productId = null, prefill = {}, af
     : (prefill.manufacturer || ui.manufacturerName || '');
   document.getElementById('prodBrand').value = existing ? existing.brand : (prefill.brand || '');
 
-  // Show Qty + Unit + Live Total Bar on Add mode; clean single-unit price edit on Edit mode
+  // Show Qty + Unit/Pack + Live Total Bar on Add/Quick Log mode; clean single-unit price edit on Edit mode
   const addQtyRow = document.getElementById('prodAddQtyRow');
   const calcBar = document.getElementById('prodPriceCalcSummary');
   addQtyRow?.classList.toggle('hidden', isEdit);
@@ -1894,6 +2000,9 @@ function openProductEditorSheet(mode = 'add', productId = null, prefill = {}, af
   if (!isEdit) {
     document.getElementById('prodQtyInput').value = String(prefill.quantity > 0 ? prefill.quantity : 1);
     document.getElementById('prodUnitSelect').value = (prefill.unit === 'packs' || prefill.unit === 'cartons') ? prefill.unit : 'pcs';
+    document.getElementById('prodExpiryDateInput').value = prefill.expiryDate || addDaysIso(7);
+    document.getElementById('prodPackSizeInput').value = prefill.packSize ? String(prefill.packSize) : '';
+    document.getElementById('prodNoteInput').value = prefill.note || '';
   }
 
   // Strict per-item pricing: strictly blank on Add unless explicitly passed in prefill
@@ -1905,7 +2014,7 @@ function openProductEditorSheet(mode = 'add', productId = null, prefill = {}, af
   if (isEdit) {
     document.getElementById('prodUnitPriceLabel').textContent = t('editor.unitPriceLabel', { unit: getUnitLabel('pcs', 1) });
   } else {
-    updateProdPriceCalcSummary();
+    setEditorLogType(prefill.logType === 'damaged' ? 'damaged' : 'expiry');
   }
 
   // Fields inside collapsed "See more"
@@ -1931,6 +2040,9 @@ function openProductEditorSheet(mode = 'add', productId = null, prefill = {}, af
   const imgRef = existing ? existing.image_url : (prefill.image_url || prefill.imageUrl || '');
   if (imgRef && imgRef.startsWith('idb:')) {
     ui.editorPhotoRef = imgRef;
+    document.getElementById('prodImageUrl').value = '';
+  } else if (!isEdit && !imgRef && ui.pendingPhotoRef) {
+    ui.editorPhotoRef = ui.pendingPhotoRef;
     document.getElementById('prodImageUrl').value = '';
   } else {
     document.getElementById('prodImageUrl').value = imgRef || '';
@@ -1962,7 +2074,12 @@ function submitProductEditor(andLog) {
   const manufacturer = document.getElementById('prodManufacturer').value.trim();
   const rawPrice = document.getElementById('prodUnitPrice').value.trim();
   const addQty = Math.max(1, parseInt(document.getElementById('prodQtyInput').value, 10) || 1);
-  const addUnit = document.getElementById('prodUnitSelect').value || 'pcs';
+  const isAddQuickLog = ui.editorMode === 'add' && Boolean(andLog) && !ui.editorAfterSave;
+  const isDamagedLog = ui.editorMode === 'add' && ui.editorLogType === 'damaged';
+  const addUnit = isDamagedLog ? 'pcs' : (document.getElementById('prodUnitSelect').value || 'pcs');
+  const expiryDate = document.getElementById('prodExpiryDateInput').value;
+  const packSizeRaw = parseInt(document.getElementById('prodPackSizeInput').value, 10);
+  const noteText = document.getElementById('prodNoteInput').value.trim();
   const skuName = document.getElementById('prodSkuName').value.trim();
   const sizeFlavor = document.getElementById('prodSizeFlavor').value.trim();
   const defaultDistributor = document.getElementById('prodDistributor').value.trim();
@@ -1981,7 +2098,15 @@ function submitProductEditor(andLog) {
     return;
   }
 
-  const parsedPrice = rawPrice === '' ? null : roundMoney(parseFloat(rawPrice), getCurrency());
+  if (isAddQuickLog && ui.editorLogType === 'expiry' && !expiryDate) {
+    showToast(t('log.needExpiry'));
+    document.getElementById('prodExpiryDateInput').focus();
+    return;
+  }
+
+  const cur = getCurrency();
+  const parsedPrice = rawPrice === '' ? null : roundMoney(parseFloat(rawPrice), cur);
+  const usedPhotoRef = ui.editorPhotoRef;
   const payload = {
     sku_name: skuName, // optional; catalog.js defaults cleanly to brand
     size_flavor: sizeFlavor, // optional; stays '' when empty
@@ -1991,7 +2116,7 @@ function submitProductEditor(andLog) {
     default_distributor: defaultDistributor || 'Unassigned',
     distribution_model: distributionModel,
     barcodes: [...ui.editorBarcodes],
-    image_url: ui.editorPhotoRef || imageUrlField || '',
+    image_url: usedPhotoRef || imageUrlField || '',
     unit_price: parsedPrice && parsedPrice > 0 ? parsedPrice : null,
     price_unit: ui.editorMode === 'add' ? addUnit : 'pcs'
   };
@@ -2003,23 +2128,80 @@ function submitProductEditor(andLog) {
       showToast(t('editor.updatedToast', { name: saved.sku_name }));
     } else {
       saved = addCustomProduct(payload);
-      showToast(t('editor.savedToast', { name: saved.sku_name }));
+      if (!isAddQuickLog) {
+        showToast(t('editor.savedToast', { name: saved.sku_name }));
+      }
     }
 
     const cb = ui.editorAfterSave;
     ui.editorAfterSave = null;
     ui.editorPhotoRef = null;
+
+    if (isAddQuickLog && saved) {
+      const unitPrice = parsedPrice && parsedPrice > 0 ? parsedPrice : 0;
+      const entry = {
+        type: ui.editorLogType,
+        productId: saved.id,
+        brandId: saved.brandId,
+        brandName: saved.brand,
+        productName: saved.sku_name,
+        variantLabel: saved.size_flavor,
+        categoryName: saved.category,
+        subCategoryName: saved.subgroup || '',
+        distributor: saved.needsVerification ? 'Unassigned' : saved.effectiveDistributor,
+        unitPrice,
+        currency: cur,
+        note: noteText,
+        photoDataUrl: saved.image_url || usedPhotoRef || null
+      };
+
+      if (ui.editorLogType === 'expiry') {
+        entry.expiryDate = expiryDate;
+        entry.quantity = addQty;
+        entry.unit = addUnit;
+        entry.totalPrice = roundMoney(addQty * unitPrice, cur);
+      } else {
+        entry.damagedCount = addQty;
+        entry.packSize = packSizeRaw > 0 ? packSizeRaw : null;
+        entry.unit = 'pcs';
+        entry.totalPrice = roundMoney(addQty * unitPrice, cur);
+      }
+
+      const logRes = addLog(entry);
+      if (!logRes.ok) {
+        showToast(logRes.error || 'Could not save entry.');
+        return;
+      }
+
+      if (unitPrice > 0) {
+        setProductUnitPrice(saved.id, unitPrice, addUnit);
+      }
+
+      recordUsage({
+        productId: saved.id,
+        brandId: saved.brandId,
+        categoryId: saved.categoryId,
+        manufacturer: saved.manufacturer,
+        distributor: !saved.needsVerification ? saved.effectiveDistributor : '',
+        weight: 2
+      });
+
+      if (ui.pendingPhotoRef && usedPhotoRef === ui.pendingPhotoRef) {
+        ui.pendingPhotoRef = null;
+        renderPendingPhotoBanner();
+      }
+
+      closeAllSheets();
+      renderLogView();
+      showToast(t('log.addedToast', { name: saved.sku_name }));
+      return;
+    }
+
     closeAllSheets();
     renderLogView();
 
     if (typeof cb === 'function') {
       cb(saved);
-    } else if (andLog && saved) {
-      handleProductSelected(saved.id, {
-        quantity: addQty,
-        unit: addUnit,
-        unitPrice: parsedPrice && parsedPrice > 0 ? parsedPrice : null
-      });
     }
   } catch (err) {
     showToast(err.message || 'Could not save product.');
@@ -2670,6 +2852,26 @@ function wireEvents() {
     updateSeeMoreHint();
   });
 
+  const applyBrandAutoFill = (rawName) => {
+    if (ui.editorMode !== 'add') return;
+    const meta = findBrandMetadata(rawName);
+    if (!meta) return;
+    const { brand, primaryCategoryId } = meta;
+    const catSel = document.getElementById('prodCategory');
+    if (primaryCategoryId && catSel?.querySelector(`option[value="${primaryCategoryId}"]`)) {
+      catSel.value = primaryCategoryId;
+    }
+    const mfgInput = document.getElementById('prodManufacturer');
+    if (mfgInput) mfgInput.value = brand.manufacturer;
+    const distInput = document.getElementById('prodDistributor');
+    if (distInput && !distInput.value.trim()) {
+      distInput.value = brand.effectiveDistributor === 'Unassigned' ? '' : brand.effectiveDistributor;
+    }
+    const modelSel = document.getElementById('prodDistModel');
+    if (modelSel) modelSel.value = brand.distribution_model;
+    updateSeeMoreHint();
+  };
+
   bindSearchablePicker('prodBrand', 'prodBrandPicker', (q) => {
     const catId = document.getElementById('prodCategory').value;
     const mfg = document.getElementById('prodManufacturer').value.trim();
@@ -2682,23 +2884,12 @@ function wireEvents() {
       otherLabel: t('picker.otherCategories')
     };
   }, (pickedName) => {
-    const meta = findBrandMetadata(pickedName);
-    if (meta) {
-      const { brand } = meta;
-      const mfgInput = document.getElementById('prodManufacturer');
-      if (!mfgInput.value.trim() || ui.editorMode === 'add') {
-        mfgInput.value = brand.manufacturer;
-      }
-      const distInput = document.getElementById('prodDistributor');
-      if (!distInput.value.trim() && ui.editorMode === 'add') {
-        distInput.value = brand.effectiveDistributor === 'Unassigned' ? '' : brand.effectiveDistributor;
-      }
-      if (ui.editorMode === 'add') {
-        document.getElementById('prodDistModel').value = brand.distribution_model;
-      }
-    }
+    applyBrandAutoFill(pickedName);
     updateSeeMoreHint();
   });
+
+  document.getElementById('prodBrand').addEventListener('change', (e) => applyBrandAutoFill(e.target.value));
+  document.getElementById('prodBrand').addEventListener('blur', (e) => applyBrandAutoFill(e.target.value));
 
   bindSearchablePicker('prodSkuName', 'prodNamePicker', (q) => {
     const brandName = document.getElementById('prodBrand').value.trim();
@@ -2777,8 +2968,15 @@ function wireEvents() {
     renderHistoryView();
   });
 
-  // + Add Product button & unified editor live Qty × Unit × Price calculator
+  // + Quick Log button & unified editor live Qty × Unit × Price calculator
   document.getElementById('btnOpenAddProduct').addEventListener('click', () => openProductEditorSheet('add'));
+  document.getElementById('prodSegExpiry')?.addEventListener('click', () => setEditorLogType('expiry'));
+  document.getElementById('prodSegDamaged')?.addEventListener('click', () => setEditorLogType('damaged'));
+  document.querySelectorAll('[data-prod-add-days]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.getElementById('prodExpiryDateInput').value = addDaysIso(Number(btn.dataset.prodAddDays));
+    });
+  });
   document.getElementById('prodQtyInput').addEventListener('input', updateProdPriceCalcSummary);
   document.getElementById('prodUnitSelect').addEventListener('change', updateProdPriceCalcSummary);
   document.getElementById('prodUnitPrice').addEventListener('input', updateProdPriceCalcSummary);
@@ -2884,7 +3082,11 @@ function wireEvents() {
   // Drill-down Back button (Search Detail <- Brand <- Company <- Category)
   document.getElementById('btnDrillBack').addEventListener('click', () => {
     if (ui.searchDetail) ui.searchDetail = null;
-    else if (ui.brandId) ui.brandId = null;
+    else if (ui.brandId && ui.autoSkippedCompany) {
+      ui.brandId = null;
+      ui.manufacturerName = null;
+      ui.autoSkippedCompany = false;
+    } else if (ui.brandId) ui.brandId = null;
     else if (ui.manufacturerName) ui.manufacturerName = null;
     else if (ui.categoryId) ui.categoryId = null;
     renderLogView();
@@ -3289,7 +3491,7 @@ async function init() {
   // Wire UI handlers & saved language first so tabs/buttons respond immediately
   setActiveLanguage(getLanguage());
   applyLanguageToDom(getLanguage());
-  playStartupSplash();
+  playStartupSplash({ isBoot: true });
   wireEvents();
   window.addEventListener('online', updateCloudUi);
   window.addEventListener('offline', updateCloudUi);
